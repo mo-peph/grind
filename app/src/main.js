@@ -3,6 +3,13 @@ import "./style.css";
 
 const authForm = document.querySelector("#auth-form");
 const authView = document.querySelector("#auth-view");
+const pendingView = document.querySelector("#pending-view");
+const pendingEmail = document.querySelector("#pending-email");
+const proofUploadForm = document.querySelector("#proof-upload-form");
+const proofFileInput = document.querySelector("#proof-file");
+const proofUploadButton = document.querySelector("#proof-upload-button");
+const proofUploadStatus = document.querySelector("#proof-upload-status");
+const pendingSignoutButton = document.querySelector("#pending-signout-button");
 const accountView = document.querySelector("#account-view");
 const accountTabs = Array.from(document.querySelectorAll(".account-tab"));
 const accountTabPanels = Array.from(document.querySelectorAll(".account-tab-panel"));
@@ -241,9 +248,11 @@ function renderSignedOut() {
     earningsTimer = null;
   }
   authView.hidden = false;
+  pendingView.hidden = true;
   accountView.hidden = true;
   adminTab.hidden = true;
   adminPanel.hidden = true;
+  setMode("login");
   setAccountTab("home");
 }
 
@@ -261,7 +270,8 @@ async function renderSession(session) {
   signedInUserId = session.user.id;
 
   authView.hidden = true;
-  accountView.hidden = false;
+  pendingView.hidden = true;
+  accountView.hidden = true;
   adminTab.hidden = true;
   adminPanel.hidden = true;
   setAccountTab("home");
@@ -284,19 +294,25 @@ async function renderSession(session) {
     return;
   }
 
-  if (profile.status !== "approved") {
-    renderSignedOut();
-    await supabase.auth.signOut();
-    showStatus(
-      authStatus,
-      profile.status === "banned"
-        ? "This account has been banned. Contact Mochipets support."
-        : "Your account is waiting for admin approval.",
-      "error",
-    );
+  if (profile.status === "pending") {
+    pendingEmail.textContent = session.user.email ?? "";
+    pendingView.hidden = false;
+    document.querySelector("#page-title").textContent = "Waiting for approval";
+    pageSubtitle.textContent = "Your account is being reviewed by the Mochipets team.";
+    showStatus(proofUploadStatus, "");
     return;
   }
 
+  if (profile.status !== "approved") {
+    renderSignedOut();
+    await supabase.auth.signOut();
+    showStatus(authStatus, "This account has been banned. Contact Mochipets support.", "error");
+    return;
+  }
+
+  accountView.hidden = false;
+  document.querySelector("#page-title").textContent = "Welcome back!";
+  pageSubtitle.textContent = "Sign in to visit your Mochipets home.";
   currentPointsBalance = Number(profile.points_balance);
   const referralCode = String(profile.referral_code ?? "").trim();
   const referralCoinCount = Number(profile.referral_coins ?? 0);
@@ -1229,6 +1245,23 @@ function createMemberCard(member) {
   email.className = "member-email";
   email.textContent = member.email;
 
+  if (member.status === "pending") {
+    if (member.paymentProofUrl) {
+      const proofLink = document.createElement("a");
+      proofLink.className = "proof-review-link";
+      proofLink.href = member.paymentProofUrl;
+      proofLink.target = "_blank";
+      proofLink.rel = "noopener noreferrer";
+      proofLink.textContent = "Review payment proof";
+      card.append(proofLink);
+    } else {
+      const proofStatus = document.createElement("p");
+      proofStatus.className = "member-meta";
+      proofStatus.textContent = "No payment proof submitted";
+      card.append(proofStatus);
+    }
+  }
+
   const points = document.createElement("p");
   points.className = "member-points";
   points.textContent = `${Number(member.points_balance).toLocaleString()} MochiPoints`;
@@ -1809,6 +1842,57 @@ if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
 loginTab.addEventListener("click", () => setMode("login"));
 registerTab.addEventListener("click", () => setMode("register"));
 refreshMembersButton.addEventListener("click", loadMembers);
+proofUploadForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabase || !signedInUserId) return;
+
+  const file = proofFileInput.files?.[0];
+  if (!file) {
+    showStatus(proofUploadStatus, "Choose an image or PDF to upload.", "error");
+    return;
+  }
+  const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+  if (!allowedTypes.has(file.type)) {
+    showStatus(proofUploadStatus, "Choose a JPG, PNG, WebP, or PDF file.", "error");
+    return;
+  }
+  if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+    showStatus(proofUploadStatus, "The file must be larger than 0 and no more than 5 MB.", "error");
+    return;
+  }
+
+  proofUploadButton.disabled = true;
+  proofFileInput.disabled = true;
+  showStatus(proofUploadStatus, "Uploading your proof…");
+  try {
+    const { error } = await supabase.storage
+      .from("payment-proofs")
+      .upload(`${signedInUserId}/proof`, file, {
+        contentType: file.type,
+        upsert: true,
+      });
+    if (error) throw error;
+    proofFileInput.value = "";
+    showStatus(proofUploadStatus, "Payment proof uploaded. An admin can review it with your application.", "success");
+  } catch (error) {
+    showStatus(proofUploadStatus, `Could not upload payment proof: ${error.message}`, "error");
+  } finally {
+    proofUploadButton.disabled = false;
+    proofFileInput.disabled = false;
+  }
+});
+pendingSignoutButton.addEventListener("click", async () => {
+  pendingSignoutButton.disabled = true;
+  showStatus(proofUploadStatus, "Signing out…");
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  } catch (error) {
+    showStatus(proofUploadStatus, `Could not sign out: ${error.message}`, "error");
+  } finally {
+    pendingSignoutButton.disabled = false;
+  }
+});
 petCreateForm.addEventListener("submit", (event) => {
   event.preventDefault();
   void savePetCatalog(petCreateForm, "catalog_create", null, petCreateButton);
@@ -1850,15 +1934,11 @@ authForm.addEventListener("submit", async (event) => {
       });
 
       if (error) throw error;
-      if (data.session) {
-        const { error: signOutError } = await supabase.auth.signOut();
-        if (signOutError) throw signOutError;
-      }
       showStatus(
         authStatus,
         data.session
-          ? "Registration received. An admin must approve your account before you can sign in."
-          : "Account created. Confirm your email if requested; an admin must approve it before you can sign in.",
+          ? "Account created. You can optionally upload payment proof while your account awaits approval."
+          : "Account created. Confirm your email, then sign in to optionally upload payment proof while your account awaits approval.",
         "success",
       );
     } else {

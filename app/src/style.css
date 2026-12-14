@@ -364,6 +364,66 @@ button {
   gap: 9px;
 }
 
+.pending-view {
+  display: grid;
+}
+
+.pending-card {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid #f0e2d9;
+  border-radius: 18px;
+  background: #fffaf6;
+}
+
+.pending-card h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.pending-card .account-avatar {
+  margin: 0;
+}
+
+.pending-card .pet-section-note {
+  margin: 0;
+}
+
+.proof-upload-form {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+  margin-top: 5px;
+}
+
+.proof-upload-form label {
+  color: #5a494e;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.proof-upload-form input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.proof-upload-form .primary-button {
+  margin-top: 0;
+}
+
+.pending-card .secondary-button {
+  margin-top: 4px;
+}
+
 .form-field {
   display: grid;
   gap: 9px;
@@ -1466,6 +1526,13 @@ button:disabled {
   overflow-wrap: anywhere;
   color: #5b4449;
   font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.proof-review-link {
+  width: fit-content;
+  color: #a45c54;
+  font-size: 0.78rem;
   font-weight: 800;
 }
 

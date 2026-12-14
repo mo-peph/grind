@@ -653,8 +653,26 @@ Deno.serve(async (request) => {
         console.error("Administrator recipient list failed", adminRecipientsResult.error.code);
         return respond(500, { error: "Could not load administrator accounts." }, origin);
       }
+      const members = await Promise.all((membersResult.data ?? []).map(async (member) => {
+        if (member.status !== "pending") return { ...member, paymentProofUrl: null };
+        const { data: proof, error: proofError } = await adminClient.storage
+          .from("payment-proofs")
+          .createSignedUrl(`${member.id}/proof`, 300);
+        if (
+          proofError &&
+          proofError.statusCode !== "404" &&
+          proofError.message !== "Object not found"
+        ) {
+          console.error("Payment proof lookup failed", proofError.message);
+          return { ...member, paymentProofError: true };
+        }
+        return { ...member, paymentProofUrl: proof?.signedUrl ?? null };
+      }));
+      if (members.some((member) => "paymentProofError" in member)) {
+        return respond(500, { error: "Could not load pending payment proofs." }, origin);
+      }
       return respond(200, {
-        members: membersResult.data ?? [],
+        members,
         adminRecipients: adminRecipientsResult.data ?? [],
       }, origin);
     }
