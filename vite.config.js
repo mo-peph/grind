@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   root: "app",
-  base: "/MoPe/",
+  base: "/grind/",
   envDir: "..",
   publicDir: "public",
   build: {

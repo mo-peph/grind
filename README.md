@@ -7,8 +7,8 @@ Mochipets is a responsive pet-world sign-in and registration app using Supabase 
 1. Install Node.js 20.19+ or 22.12+.
 2. Copy `.env.example` to `.env`.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project's API settings. Use only the publishable/anon key in this browser app; never put a service-role key here. Restart the dev server after changing `.env`.
-4. In Supabase, enable Email authentication and allow `https://mochi-pets.github.io/MoPe/` and `http://localhost:5173/MoPe/` as redirect URLs. Set the Site URL to the deployed URL. If you don't want email confirmation, turn off **Confirm email** under **Authentication → Sign In / Providers → Email**.
-5. Run `npm install`, then `npm run dev`. Open the URL Vite prints with the `/MoPe/` base path.
+4. In Supabase, enable Email authentication and allow `https://mope-ph.github.io/grind/` and `http://localhost:5173/grind/` as redirect URLs. Set the Site URL to `https://mope-ph.github.io/grind/`. If you don't want email confirmation, turn off **Confirm email** under **Authentication → Sign In / Providers → Email**.
+5. Run `npm install`, then `npm run dev`. Open the URL Vite prints with the `/grind/` base path.
 
 With **Confirm email** disabled, new users are signed in immediately; with it enabled, they'll need to confirm via email before signing in.
 
@@ -50,6 +50,6 @@ After applying the item-system migration listed above, redeploy the `account-adm
 
 ## GitHub Pages deployment
 
-GitHub Pages serves the root of `main`. The `Deploy Mochipets` workflow builds the app from `app/` on every push to `main`, then commits the generated `index.html` and assets to the branch for Pages to publish. The production Supabase URL and publishable/anon key are in `.env.production`; these values are public and included in the browser app. Never put a service-role/secret key in a Vite environment file.
+GitHub Pages serves the root of `main` at `https://mope-ph.github.io/grind/`. The `Deploy Mochipets` workflow builds the app from `app/` on every push to `main`, then commits the generated `index.html` and assets to the branch for Pages to publish. `.env.production` contains the production Supabase URL and publishable/anon key; these values are public and included in the browser app. Never put a service-role/secret key in a Vite environment file.
 
 MochiPoints are manually credited by an administrator; automatic top-ups and payment processing are not included.
