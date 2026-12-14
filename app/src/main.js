@@ -96,6 +96,10 @@ const withdrawalGcashNumberInput = document.querySelector("#withdrawal-gcash-num
 const withdrawalSubmitButton = document.querySelector("#submit-withdrawal-request");
 const withdrawalStatus = document.querySelector("#withdrawal-status");
 const withdrawalHistoryList = document.querySelector("#withdrawal-history-list");
+const shopWithdrawalCoins = document.querySelector("#shop-withdrawal-coins");
+const shopBuyOneWithdrawalSlipButton = document.querySelector("#shop-buy-one-withdrawal-slip");
+const shopBuyTwoWithdrawalSlipsButton = document.querySelector("#shop-buy-two-withdrawal-slips");
+const shopWithdrawalStatus = document.querySelector("#shop-withdrawal-status");
 
 for (const button of inventoryCategoryButtons) {
   button.addEventListener("click", () => {
@@ -340,7 +344,7 @@ async function renderSession(session) {
   }
 
   accountView.hidden = false;
-  document.querySelector("#withdrawal-tab").hidden = profile.role !== "user";
+  document.querySelector("#withdrawal-tab").hidden = false;
   document.querySelector("#page-title").textContent = "Welcome back!";
   pageSubtitle.textContent = "Sign in to visit your Mochipets home.";
   currentPointsBalance = Number(profile.points_balance);
@@ -837,34 +841,49 @@ function renderWithdrawalBalances() {
   withdrawalSlipsBalance.textContent = String(
     inventoryItems.find((item) => item.item_type === "withdrawal_slip")?.quantity ?? 0,
   );
+  shopWithdrawalCoins.textContent = currentReferralCoinBalance.toLocaleString();
+  updateWithdrawalSlipPurchaseAvailability();
 }
 
-async function buyWithdrawalSlips(bundle, button) {
+function updateWithdrawalSlipPurchaseAvailability() {
+  const purchaseOptions = [
+    [buyOneWithdrawalSlipButton, 3, "Buy 1 slip · 3 coins"],
+    [buyTwoWithdrawalSlipsButton, 5, "Buy 2 slips · 5 coins"],
+    [shopBuyOneWithdrawalSlipButton, 3, "Buy 1 slip · 3 coins"],
+    [shopBuyTwoWithdrawalSlipsButton, 5, "Buy 2 slips · 5 coins"],
+  ];
+  for (const [button, cost, label] of purchaseOptions) {
+    button.disabled = currentReferralCoinBalance < cost;
+    button.textContent = currentReferralCoinBalance < cost ? `Need ${cost} coins` : label;
+  }
+}
+
+async function buyWithdrawalSlips(bundle, button, statusElement = withdrawalStatus) {
   if (!supabase || !signedInUserId || button.disabled) return;
   button.disabled = true;
-  showStatus(withdrawalStatus, `Buying ${bundle} withdrawal slip${bundle === 1 ? "" : "s"}…`);
+  showStatus(statusElement, `Buying ${bundle} withdrawal slip${bundle === 1 ? "" : "s"}…`);
   try {
     const result = await invokeAccountAdmin({
       action: "buy_withdrawal_slips",
       bundle,
     });
     const [balanceLoaded, inventoryLoaded] = await Promise.all([
-      refreshWithdrawalBalances(),
+      refreshWithdrawalBalances(statusElement),
       loadInventory(),
     ]);
     showStatus(
-      withdrawalStatus,
+      statusElement,
       `Bought ${result.slips} withdrawal slip${result.slips === 1 ? "" : "s"} for ${bundle === 1 ? 3 : 5} Referral Coins.${balanceLoaded && inventoryLoaded ? "" : " Tap Withdraw again to refresh your balances."}`,
       balanceLoaded && inventoryLoaded ? "success" : "error",
     );
   } catch (error) {
-    showStatus(withdrawalStatus, error.message, "error");
+    showStatus(statusElement, error.message, "error");
   } finally {
-    button.disabled = false;
+    updateWithdrawalSlipPurchaseAvailability();
   }
 }
 
-async function refreshWithdrawalBalances() {
+async function refreshWithdrawalBalances(statusElement = withdrawalStatus) {
   if (!supabase || !signedInUserId) return false;
   const { data: profile, error } = await supabase
     .from("profiles")
@@ -872,11 +891,11 @@ async function refreshWithdrawalBalances() {
     .eq("id", signedInUserId)
     .maybeSingle();
   if (error) {
-    showStatus(withdrawalStatus, `Could not refresh withdrawal balances: ${error.message}`, "error");
+    showStatus(statusElement, `Could not refresh withdrawal balances: ${error.message}`, "error");
     return false;
   }
   if (!profile) {
-    showStatus(withdrawalStatus, "Your account balance could not be found.", "error");
+    showStatus(statusElement, "Your account balance could not be found.", "error");
     return false;
   }
   currentPointsBalance = Number(profile.points_balance);
@@ -2088,6 +2107,12 @@ registerTab.addEventListener("click", () => setMode("register"));
 refreshMembersButton.addEventListener("click", loadMembers);
 buyOneWithdrawalSlipButton.addEventListener("click", () => void buyWithdrawalSlips(1, buyOneWithdrawalSlipButton));
 buyTwoWithdrawalSlipsButton.addEventListener("click", () => void buyWithdrawalSlips(2, buyTwoWithdrawalSlipsButton));
+shopBuyOneWithdrawalSlipButton.addEventListener("click", () =>
+  void buyWithdrawalSlips(1, shopBuyOneWithdrawalSlipButton, shopWithdrawalStatus),
+);
+shopBuyTwoWithdrawalSlipsButton.addEventListener("click", () =>
+  void buyWithdrawalSlips(2, shopBuyTwoWithdrawalSlipsButton, shopWithdrawalStatus),
+);
 withdrawalRequestForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!supabase || !signedInUserId || withdrawalSubmitButton.disabled) return;
