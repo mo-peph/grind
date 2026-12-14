@@ -1,0 +1,1906 @@
+import { createClient } from "@supabase/supabase-js";
+import "./style.css";
+
+const authForm = document.querySelector("#auth-form");
+const authView = document.querySelector("#auth-view");
+const accountView = document.querySelector("#account-view");
+const accountTabs = Array.from(document.querySelectorAll(".account-tab"));
+const accountTabPanels = Array.from(document.querySelectorAll(".account-tab-panel"));
+const adminTab = document.querySelector("#admin-tab");
+const adminSectionTabs = Array.from(document.querySelectorAll(".admin-section-tab"));
+const adminSectionPanels = Array.from(document.querySelectorAll(".admin-section-panel"));
+const authStatus = document.querySelector("#auth-status");
+const accountStatus = document.querySelector("#account-status");
+const adminStatus = document.querySelector("#admin-status");
+const adminPanel = document.querySelector("#admin-panel");
+const pendingMembersList = document.querySelector("#pending-members-list");
+const approvedMembersList = document.querySelector("#approved-members-list");
+const bannedMembersList = document.querySelector("#banned-members-list");
+const adminRecipientsList = document.querySelector("#admin-recipients-list");
+const pendingMemberCount = document.querySelector("#pending-member-count");
+const approvedMemberCount = document.querySelector("#approved-member-count");
+const bannedMemberCount = document.querySelector("#banned-member-count");
+const refreshMembersButton = document.querySelector("#refresh-members");
+const submitButton = document.querySelector("#submit-button");
+const submitLabel = document.querySelector("#submit-label");
+const loginTab = document.querySelector("#login-tab");
+const registerTab = document.querySelector("#register-tab");
+const passwordInput = document.querySelector("#password");
+const passwordHelp = document.querySelector("#password-help");
+const togglePasswordButton = document.querySelector("#toggle-password");
+const emailInput = document.querySelector("#email");
+const accountEmail = document.querySelector("#account-email");
+const accountPoints = document.querySelector("#account-points");
+const accountReferralCoins = document.querySelector("#account-referral-coins");
+const signoutButton = document.querySelector("#signout-button");
+const pageSubtitle = document.querySelector("#page-subtitle");
+const selfPointsForm = document.querySelector("#self-points-form");
+const selfPointsInput = document.querySelector("#self-points-amount");
+const selfPointsNote = document.querySelector("#self-points-note");
+const selfPointsButton = document.querySelector("#self-points-button");
+const petCreateButton = document.querySelector("#pet-create-button");
+const petShopStatus = document.querySelector("#pet-shop-status");
+const petShopList = document.querySelector("#pet-shop-list");
+const activePetsList = document.querySelector("#active-pets-list");
+const idlePetsList = document.querySelector("#idle-pets-list");
+const activePetsCount = document.querySelector("#active-pets-count");
+const idlePetsCount = document.querySelector("#idle-pets-count");
+const activePetsEmpty = document.querySelector("#active-pets-empty");
+const idlePetsEmpty = document.querySelector("#idle-pets-empty");
+const activePetStatus = document.querySelector("#active-pet-status");
+const petEarningsStatus = document.querySelector("#pet-earnings-status");
+const petCreateForm = document.querySelector("#pet-create-form");
+const adminPetList = document.querySelector("#admin-pet-list");
+const referralLink = document.querySelector("#referral-link");
+const copyReferralLink = document.querySelector("#copy-referral-link");
+const referralCoins = document.querySelector("#referral-coins");
+const referralStatus = document.querySelector("#referral-status");
+const inventoryStatus = document.querySelector("#inventory-status");
+const inventoryList = document.querySelector("#inventory-list");
+const inventoryItemCount = document.querySelector("#inventory-item-count");
+const inventoryCategoryButtons = Array.from(document.querySelectorAll(".inventory-category"));
+const inventorySelectedName = document.querySelector("#inventory-selected-name");
+const inventorySelectedDescription = document.querySelector("#inventory-selected-description");
+const inventoryUseButton = document.querySelector("#inventory-use");
+const inventoryDeleteButton = document.querySelector("#inventory-delete");
+const carePetOption = document.querySelector("#care-pet-option");
+const carePetTarget = document.querySelector("#care-pet-target");
+const incubatorOption = document.querySelector("#incubator-option");
+const incubatorChoice = document.querySelector("#incubator-choice");
+const expeditionPetSelect = document.querySelector("#expedition-pet-select");
+const expeditionAction = document.querySelector("#expedition-action");
+const expeditionStatus = document.querySelector("#expedition-status");
+const incubationStatus = document.querySelector("#incubation-status");
+const hatchEggButton = document.querySelector("#hatch-egg-button");
+const craftingRecipes = document.querySelector("#crafting-recipes");
+const craftingStatus = document.querySelector("#crafting-status");
+const homeDecorList = document.querySelector("#home-decor-list");
+
+for (const button of inventoryCategoryButtons) {
+  button.addEventListener("click", () => {
+    inventoryCategory = button.dataset.inventoryCategory;
+    renderInventory();
+  });
+}
+for (const tab of adminSectionTabs) {
+  tab.addEventListener("click", () => setAdminSection(tab.dataset.adminSection));
+  tab.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const currentIndex = adminSectionTabs.indexOf(tab);
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? adminSectionTabs.length - 1
+        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + adminSectionTabs.length) % adminSectionTabs.length;
+    const nextTab = adminSectionTabs[nextIndex];
+    setAdminSection(nextTab.dataset.adminSection);
+    nextTab.focus();
+  });
+}
+inventoryUseButton.addEventListener("click", () => void useSelectedInventoryItem());
+inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem());
+expeditionAction.addEventListener("click", () => void handleExpeditionAction());
+hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
+
+let mode = "login";
+let supabase;
+let signedInUserId = null;
+let currentPointsBalance = 0;
+let fractionalPointsBalance = 0;
+let sessionRenderId = 0;
+let adminRequestInFlight = false;
+let activePetCount = 0;
+let earningsTimer = null;
+let inventoryItems = [];
+let selectedInventoryItemType = null;
+let inventoryCategory = "all";
+let ownedPetCache = [];
+let activeExpedition = null;
+let activeIncubation = null;
+let equippedDecor = [];
+
+const gameItemDefinitions = {
+  egg_shell: { category: "materials", glyph: "🥚" },
+  soft_leaf: { category: "materials", glyph: "🍃" },
+  cotton_boll: { category: "materials", glyph: "☁️" },
+  sweet_berry: { category: "materials", glyph: "🍓" },
+  driftwood: { category: "materials", glyph: "🪵" },
+  moon_crystal: { category: "materials", glyph: "💎" },
+  common_egg: { category: "eggs", glyph: "🥚" },
+  basic_incubator: { category: "incubators", glyph: "🧺" },
+  cozy_incubator: { category: "incubators", glyph: "🪺" },
+  advanced_incubator: { category: "incubators", glyph: "✨" },
+  mochi_treat: { category: "care", glyph: "🍡" },
+  grooming_brush: { category: "care", glyph: "🪮" },
+  decor_soft_bed: { category: "decor", glyph: "🛏️" },
+  decor_plush_toy: { category: "decor", glyph: "🧸" },
+  decor_star_lamp: { category: "decor", glyph: "💡" },
+};
+
+const craftingRecipeDefinitions = [
+  { id: "common_egg", name: "Common Egg", costs: "3 Egg Shells", requires: [["egg_shell", 3]], glyph: "🥚" },
+  { id: "basic_incubator", name: "Basic Incubator", costs: "2 Cotton Bolls + 1 Driftwood", requires: [["cotton_boll", 2], ["driftwood", 1]], glyph: "🧺" },
+  { id: "cozy_incubator", name: "Cozy Incubator", costs: "3 Cotton Bolls + 2 Soft Leaves", requires: [["cotton_boll", 3], ["soft_leaf", 2]], glyph: "🪺" },
+  { id: "advanced_incubator", name: "Advanced Incubator", costs: "3 Moon Crystals + 2 Cotton Bolls", requires: [["moon_crystal", 3], ["cotton_boll", 2]], glyph: "✨" },
+  { id: "mochi_treat", name: "Mochi Treat", costs: "1 Sweet Berry + 1 Soft Leaf", requires: [["sweet_berry", 1], ["soft_leaf", 1]], glyph: "🍡" },
+  { id: "grooming_brush", name: "Grooming Brush", costs: "1 Driftwood + 2 Cotton Bolls", requires: [["driftwood", 1], ["cotton_boll", 2]], glyph: "🪮" },
+  { id: "decor_soft_bed", name: "Soft Pet Bed", costs: "3 Cotton Bolls + 2 Soft Leaves", requires: [["cotton_boll", 3], ["soft_leaf", 2]], glyph: "🛏️" },
+  { id: "decor_plush_toy", name: "Plush Toy", costs: "2 Cotton Bolls + 2 Sweet Berries", requires: [["cotton_boll", 2], ["sweet_berry", 2]], glyph: "🧸" },
+  { id: "decor_star_lamp", name: "Star Lamp", costs: "2 Moon Crystals + 1 Driftwood", requires: [["moon_crystal", 2], ["driftwood", 1]], glyph: "💡" },
+];
+
+const adminGrantableItems = [
+  ["referred_common_gift_box", "Referred Gift Box"],
+  ["egg_shell", "Egg Shell"],
+  ["soft_leaf", "Soft Leaf"],
+  ["cotton_boll", "Cotton Boll"],
+  ["sweet_berry", "Sweet Berry"],
+  ["driftwood", "Driftwood"],
+  ["moon_crystal", "Moon Crystal"],
+  ["common_egg", "Common Egg"],
+  ["basic_incubator", "Basic Incubator"],
+  ["cozy_incubator", "Cozy Incubator"],
+  ["advanced_incubator", "Advanced Incubator"],
+  ["mochi_treat", "Mochi Treat"],
+  ["grooming_brush", "Grooming Brush"],
+  ["decor_soft_bed", "Soft Pet Bed"],
+  ["decor_plush_toy", "Plush Toy"],
+  ["decor_star_lamp", "Star Lamp"],
+];
+
+renderCraftingRecipes();
+
+function showStatus(element, message, kind = "") {
+  element.textContent = message;
+  element.className = `status${kind ? ` status--${kind}` : ""}`;
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  const registering = mode === "register";
+  document.querySelector("#page-title").textContent = registering ? "Join the family!" : "Welcome back!";
+  pageSubtitle.textContent = registering
+    ? "Create your account and meet your Mochipets."
+    : "Sign in to visit your Mochipets home.";
+  submitLabel.textContent = registering ? "Create my account" : "Sign in";
+  loginTab.classList.toggle("is-active", !registering);
+  registerTab.classList.toggle("is-active", registering);
+  loginTab.setAttribute("aria-selected", String(!registering));
+  registerTab.setAttribute("aria-selected", String(registering));
+  passwordInput.autocomplete = registering ? "new-password" : "current-password";
+  passwordInput.minLength = registering ? 8 : 1;
+  passwordInput.placeholder = registering ? "Choose a password" : "Enter your password";
+  passwordHelp.hidden = !registering;
+  showStatus(authStatus, "");
+}
+
+function setAccountTab(tabName, focus = false) {
+  const selectedTab = accountTabs.find(
+    (tab) => tab.dataset.accountTab === tabName && !tab.hidden,
+  );
+  if (!selectedTab) return;
+
+  for (const tab of accountTabs) {
+    const selected = tab === selectedTab;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  for (const panel of accountTabPanels) {
+    panel.hidden = panel.id !== selectedTab.getAttribute("aria-controls");
+  }
+  if (focus) selectedTab.focus();
+}
+
+function setAdminSection(sectionName) {
+  const selectedTab = adminSectionTabs.find((tab) => tab.dataset.adminSection === sectionName);
+  if (!selectedTab) return;
+
+  for (const tab of adminSectionTabs) {
+    const selected = tab === selectedTab;
+    tab.classList.toggle("is-active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  for (const panel of adminSectionPanels) {
+    panel.hidden = panel.id !== selectedTab.getAttribute("aria-controls");
+  }
+}
+
+function renderSignedOut() {
+  signedInUserId = null;
+  currentPointsBalance = 0;
+  fractionalPointsBalance = 0;
+  activePetCount = 0;
+  ownedPetCache = [];
+  activeExpedition = null;
+  activeIncubation = null;
+  equippedDecor = [];
+  if (earningsTimer !== null) {
+    window.clearInterval(earningsTimer);
+    earningsTimer = null;
+  }
+  authView.hidden = false;
+  accountView.hidden = true;
+  adminTab.hidden = true;
+  adminPanel.hidden = true;
+  setAccountTab("home");
+}
+
+async function renderSession(session) {
+  const renderId = ++sessionRenderId;
+  if (earningsTimer !== null) {
+    window.clearInterval(earningsTimer);
+    earningsTimer = null;
+  }
+  const signedIn = Boolean(session);
+  if (!signedIn) {
+    renderSignedOut();
+    return;
+  }
+  signedInUserId = session.user.id;
+
+  authView.hidden = true;
+  accountView.hidden = false;
+  adminTab.hidden = true;
+  adminPanel.hidden = true;
+  setAccountTab("home");
+  accountEmail.textContent = session.user.email ?? "Your Mochipets account";
+  showStatus(accountStatus, "Checking your account…");
+
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("status, role, points_balance, referral_code, referral_coins")
+    .eq("id", session.user.id)
+    .maybeSingle();
+
+  if (renderId !== sessionRenderId) return;
+  if (error || !profile) {
+    showStatus(
+      accountStatus,
+      error ? `Could not check account approval: ${error.message}` : "Account profile not found.",
+      "error",
+    );
+    return;
+  }
+
+  if (profile.status !== "approved") {
+    renderSignedOut();
+    await supabase.auth.signOut();
+    showStatus(
+      authStatus,
+      profile.status === "banned"
+        ? "This account has been banned. Contact Mochipets support."
+        : "Your account is waiting for admin approval.",
+      "error",
+    );
+    return;
+  }
+
+  currentPointsBalance = Number(profile.points_balance);
+  const referralCode = String(profile.referral_code ?? "").trim();
+  const referralCoinCount = Number(profile.referral_coins ?? 0);
+  accountReferralCoins.textContent = referralCoinCount.toLocaleString();
+  referralCoins.textContent = `${referralCoinCount.toLocaleString()} Referral Coin${referralCoinCount === 1 ? "" : "s"}`;
+  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  baseUrl.searchParams.set("ref", referralCode);
+  referralLink.value = baseUrl.toString();
+  renderPointsBalance();
+  showStatus(accountStatus, "Your pet adventure starts here.", "success");
+  await Promise.all([loadPetShop(), loadInventory(), loadGameFeatures()]);
+  await loadOwnedPets();
+  if (renderId !== sessionRenderId) return;
+  await refreshPetEarnings(session.user.id);
+  if (renderId !== sessionRenderId) return;
+  earningsTimer = window.setInterval(() => {
+    void refreshPetEarnings(session.user.id);
+    renderGameActivityTimers();
+  }, 60_000);
+  if (profile.role === "admin") {
+    adminTab.hidden = false;
+    adminPanel.hidden = false;
+    setAdminSection("approvals");
+    await loadMembers();
+  }
+}
+
+async function getFunctionError(error) {
+  const response = error?.context instanceof Response ? error.context.clone() : null;
+  const payload = response ? await response.json().catch(() => null) : null;
+  return payload?.error || error?.message || "Request failed. Please try again.";
+}
+
+async function invokeAccountAdmin(body) {
+  const { data, error } = await supabase.functions.invoke("account-admin", { body });
+  if (error) throw new Error(await getFunctionError(error));
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
+function renderPointsBalance() {
+  accountPoints.textContent = (currentPointsBalance + fractionalPointsBalance).toLocaleString(
+    undefined,
+    { minimumFractionDigits: 2, maximumFractionDigits: 8 },
+  );
+}
+
+function petImagePath(imageKey) {
+  const imageNames = {
+    cat: "mochi-cat.svg",
+    puppy: "mochi-puppy.svg",
+    bunny: "mochi-bunny.svg",
+    fox: "mochi-fox.svg",
+    bear: "mochi-bear.svg",
+    dragon: "mochi-dragon.svg",
+  };
+  const imageName = imageNames[imageKey];
+  if (!imageName) throw new Error("Pet artwork is not configured.");
+  return `${import.meta.env.BASE_URL}pets/${imageName}`;
+}
+
+function createPetImage(pet) {
+  const image = document.createElement("img");
+  image.className = "pet-card-image";
+  image.src = petImagePath(pet.image_key);
+  image.alt = pet.name;
+  return image;
+}
+
+function formatPetRate(rate) {
+  return Number(rate).toFixed(5);
+}
+
+function getRarityLabel(rarity) {
+  return rarity.charAt(0).toUpperCase() + rarity.slice(1);
+}
+
+function createRarityBadge(rarity) {
+  const badge = document.createElement("span");
+  badge.className = `rarity-badge rarity-badge--${rarity}`;
+  badge.textContent = getRarityLabel(rarity);
+  return badge;
+}
+
+function createShopPetCard(pet) {
+  const card = document.createElement("article");
+  card.className = "pet-card";
+  card.append(createPetImage(pet));
+
+  const name = document.createElement("h4");
+  name.textContent = pet.name;
+
+  const description = document.createElement("p");
+  description.className = "pet-card-description";
+  description.textContent = pet.description || "A new little friend is waiting for you.";
+
+  const details = document.createElement("div");
+  details.className = "pet-card-meta";
+  const price = document.createElement("span");
+  price.textContent = `${Number(pet.price_points).toLocaleString()} points`;
+  const stock = document.createElement("span");
+  stock.textContent = pet.stock > 0 ? `${pet.stock} in stock` : "Sold out";
+  const rarityDetails = document.createElement("span");
+  rarityDetails.className = "pet-rarity-details";
+  rarityDetails.append(
+    createRarityBadge(pet.rarity),
+    document.createTextNode(`${formatPetRate(pet.points_per_hour)} points/hour`),
+  );
+  details.append(price, stock, rarityDetails);
+
+  const buyButton = document.createElement("button");
+  buyButton.className = "pet-card-button pet-card-button--buy";
+  buyButton.type = "button";
+  buyButton.dataset.price = String(pet.price_points);
+  buyButton.dataset.stock = String(pet.stock);
+  buyButton.textContent =
+    pet.stock < 1 ? "Sold out" : currentPointsBalance < pet.price_points ? "Need more points" : "Buy";
+  buyButton.disabled = pet.stock < 1 || currentPointsBalance < pet.price_points;
+  buyButton.addEventListener("click", () => void purchasePet(pet, buyButton));
+
+  card.append(name, description, details, buyButton);
+  return card;
+}
+
+function createOwnedPetCard(ownedPet, mergePartner = null) {
+  const pet = ownedPet.pet_catalog;
+  if (!pet) return null;
+
+  const card = document.createElement("article");
+  card.className = `pet-card${ownedPet.is_active ? " pet-card--active" : ""}`;
+  card.append(createPetImage(pet));
+  const isExploring = activeExpedition?.owned_pet_id === ownedPet.id;
+
+  const rarity = createRarityBadge(ownedPet.rarity);
+  card.append(rarity);
+
+  const name = document.createElement("h4");
+  name.textContent = pet.name;
+
+  const description = document.createElement("p");
+  description.className = "pet-card-description";
+  description.textContent = `${isExploring ? "Exploring" : ownedPet.is_active ? "Active" : "Idle"} · ${formatPetRate(ownedPet.points_per_hour)} points/hour · Affection ${ownedPet.affection ?? 0}/100`;
+
+  const activateButton = document.createElement("button");
+  activateButton.className = ownedPet.is_active
+    ? "pet-card-button pet-card-button--active"
+    : "pet-card-button";
+  activateButton.type = "button";
+  activateButton.textContent = isExploring
+    ? "On expedition"
+    : ownedPet.is_active
+    ? "Set idle"
+    : activePetCount >= 6
+      ? "6 active — set one idle"
+      : "Activate";
+  activateButton.disabled = isExploring || (!ownedPet.is_active && activePetCount >= 6);
+  activateButton.addEventListener("click", () =>
+    void setPetActive(ownedPet, !ownedPet.is_active, activateButton),
+  );
+
+  const salePrice = Number(pet.price_points) / 2;
+  const sellButton = document.createElement("button");
+  sellButton.className = "pet-card-button pet-card-button--sell";
+  sellButton.type = "button";
+  sellButton.textContent = `Sell for ${salePrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+  sellButton.disabled = isExploring;
+  sellButton.addEventListener("click", () => void sellPet(ownedPet, sellButton));
+
+  card.append(name, description, activateButton, sellButton);
+  if (mergePartner) {
+    const mergeButton = document.createElement("button");
+    mergeButton.className = "pet-card-button pet-card-button--merge";
+    mergeButton.type = "button";
+    mergeButton.textContent = `Merge with ${mergePartner.pet_catalog.name}`;
+    mergeButton.addEventListener("click", () => void mergePets(ownedPet, mergePartner, mergeButton));
+    card.append(mergeButton);
+  }
+  return card;
+}
+
+function updateShopPurchaseAvailability() {
+  for (const button of petShopList.querySelectorAll(".pet-card-button--buy")) {
+    const price = Number(button.dataset.price);
+    const stock = Number(button.dataset.stock);
+    button.textContent = stock < 1
+      ? "Sold out"
+      : currentPointsBalance < price
+        ? "Need more points"
+        : "Buy";
+    button.disabled = stock < 1 || currentPointsBalance < price;
+  }
+}
+
+async function refreshPetEarnings(userId = signedInUserId) {
+  if (!supabase || !userId || userId !== signedInUserId) return false;
+  try {
+    const result = await invokeAccountAdmin({ action: "collect_earnings" });
+    if (userId !== signedInUserId) return false;
+    currentPointsBalance = Number(result.balance);
+    fractionalPointsBalance = Number(result.fractional ?? 0);
+    renderPointsBalance();
+    updateShopPurchaseAvailability();
+    const earned = Number(result.earned);
+    petEarningsStatus.textContent = earned > 0
+      ? `${earned.toLocaleString()} MochiPoints earned from active pets.`
+      : activePetCount > 0
+        ? "Active pets earn passively, including while you are away. Fractional points are saved."
+        : "Activate pets to start passive MochiPoint earnings.";
+    return true;
+  } catch (error) {
+    petEarningsStatus.textContent = `Could not update passive earnings: ${error.message}`;
+    return false;
+  }
+}
+
+async function loadPetShop() {
+  if (!supabase || !signedInUserId) return false;
+  showStatus(petShopStatus, "Loading pets…");
+
+  try {
+    const { data: pets, error } = await supabase
+      .from("pet_catalog")
+      .select("id, name, description, image_key, rarity, points_per_hour, price_points, stock")
+      .eq("is_active", true)
+      .order("price_points", { ascending: true });
+    if (error) throw error;
+
+    petShopList.replaceChildren();
+    if (!pets?.length) {
+      showStatus(petShopStatus, "The shop is getting ready for its first pets.", "success");
+    } else {
+      for (const pet of pets) {
+        petShopList.append(createShopPetCard(pet));
+      }
+      showStatus(petShopStatus, "", "success");
+    }
+    return true;
+  } catch (error) {
+    showStatus(petShopStatus, `Could not load the pet shop: ${error.message}`, "error");
+    return false;
+  }
+}
+
+async function loadOwnedPets() {
+  if (!supabase || !signedInUserId) return false;
+
+  try {
+    const { data: ownedPets, error } = await supabase
+      .from("owned_pets")
+      .select("id, is_active, purchased_at, rarity, points_per_hour, affection, pet_catalog(name, description, image_key, price_points)")
+      .eq("profile_id", signedInUserId)
+      .order("purchased_at", { ascending: false });
+    if (error) throw error;
+
+    ownedPetCache = ownedPets ?? [];
+    const activePets = (ownedPets ?? []).filter((pet) => pet.is_active);
+    const idlePets = (ownedPets ?? []).filter((pet) => !pet.is_active);
+    const mergePartners = new Map();
+    const mergeGroups = new Map();
+    for (const pet of idlePets) {
+      if (
+        pet.rarity === "legendary" ||
+        !pet.pet_catalog ||
+        activeExpedition?.owned_pet_id === pet.id
+      ) continue;
+      const key = `${pet.pet_catalog.image_key}:${pet.rarity}`;
+      const group = mergeGroups.get(key) ?? [];
+      group.push(pet);
+      mergeGroups.set(key, group);
+    }
+    for (const group of mergeGroups.values()) {
+      for (let index = 0; index + 1 < group.length; index += 2) {
+        mergePartners.set(group[index].id, group[index + 1]);
+      }
+    }
+    activePetCount = activePets.length;
+    activePetsList.replaceChildren();
+    idlePetsList.replaceChildren();
+    activePetsCount.textContent = `${activePetCount}/6`;
+    idlePetsCount.textContent = String(idlePets.length);
+    activePetsEmpty.hidden = activePets.length > 0;
+    idlePetsEmpty.hidden = idlePets.length > 0;
+    activePetStatus.textContent = `${activePetCount}/6 pets active. Activate up to six; idle pets do not earn MochiPoints.`;
+    petEarningsStatus.textContent = activePetCount > 0
+      ? "Active pets earn passively, including while you are away. Fractional points are saved."
+      : "Activate pets to start passive MochiPoint earnings.";
+    for (const ownedPet of activePets) {
+      const card = createOwnedPetCard(ownedPet);
+      if (card) activePetsList.append(card);
+    }
+    for (const ownedPet of idlePets) {
+      const card = createOwnedPetCard(ownedPet, mergePartners.get(ownedPet.id));
+      if (card) idlePetsList.append(card);
+    }
+    renderGameActivitySelectors();
+    return true;
+  } catch (error) {
+    activePetStatus.textContent = `Could not load your Mochipets: ${error.message}`;
+    return false;
+  }
+}
+
+async function loadInventory() {
+  if (!supabase || !signedInUserId) return false;
+  inventoryStatus.textContent = "Loading inventory…";
+
+  try {
+    const { data: items, error } = await supabase
+      .from("inventory_items")
+      .select("item_type, quantity, name, description")
+      .eq("profile_id", signedInUserId)
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+
+    inventoryItems = (items ?? []).filter((item) => item.quantity > 0);
+    if (!inventoryItems.some((item) => item.item_type === selectedInventoryItemType)) {
+      selectedInventoryItemType = null;
+    }
+    if (!inventoryItems.length) {
+      inventoryStatus.textContent = "Your inventory is empty.";
+    } else {
+      inventoryStatus.textContent = `${inventoryItems.length} item type(s) in your bag.`;
+    }
+    renderInventory();
+    renderCraftingRecipes();
+    return true;
+  } catch (error) {
+    inventoryStatus.textContent = `Could not load inventory: ${error.message}`;
+    return false;
+  }
+}
+
+function renderInventory() {
+  const visibleItems = inventoryCategory === "all"
+    ? inventoryItems
+    : inventoryItems.filter((item) => {
+        const category = item.item_type.endsWith("_box")
+          ? "boxes"
+          : gameItemDefinitions[item.item_type]?.category;
+        return category === inventoryCategory;
+      });
+  if (
+    selectedInventoryItemType &&
+    !visibleItems.some((item) => item.item_type === selectedInventoryItemType)
+  ) {
+    selectedInventoryItemType = null;
+  }
+  if (!selectedInventoryItemType && visibleItems.length) {
+    selectedInventoryItemType = visibleItems[0].item_type;
+  }
+
+  inventoryItemCount.textContent = `${inventoryItems.reduce((sum, item) => sum + item.quantity, 0)} items`;
+  inventoryList.replaceChildren();
+  for (const item of visibleItems) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "inventory-card";
+    tile.classList.toggle("is-selected", item.item_type === selectedInventoryItemType);
+    tile.setAttribute("aria-pressed", String(item.item_type === selectedInventoryItemType));
+    tile.setAttribute("aria-label", `${item.name}, quantity ${item.quantity}`);
+
+    const art = document.createElement("span");
+    art.className = "inventory-item-art";
+    art.setAttribute("aria-hidden", "true");
+    const glyph = gameItemDefinitions[item.item_type]?.glyph;
+    if (glyph) {
+      art.classList.add("inventory-item-art--glyph");
+      art.textContent = glyph;
+    } else {
+      const box = document.createElement("span");
+      box.className = "inventory-box-art";
+      const boxRibbon = document.createElement("span");
+      boxRibbon.className = "inventory-box-ribbon";
+      box.append(boxRibbon);
+      art.append(box);
+    }
+
+    const quantity = document.createElement("span");
+    quantity.className = "inventory-quantity";
+    quantity.textContent = `×${item.quantity}`;
+
+    const name = document.createElement("span");
+    name.className = "inventory-card-name";
+    name.textContent = item.name;
+    tile.append(art, quantity, name);
+    tile.addEventListener("click", () => {
+      selectedInventoryItemType = item.item_type;
+      renderInventory();
+    });
+    inventoryList.append(tile);
+  }
+
+  const selectedItem = visibleItems.find((item) => item.item_type === selectedInventoryItemType);
+  inventorySelectedName.textContent = selectedItem?.name ?? "Select an item";
+  inventorySelectedDescription.textContent = selectedItem?.description
+    ?? "Choose an item from your bag to see its details.";
+  const itemType = selectedItem?.item_type;
+  const isCareItem = itemType === "mochi_treat" || itemType === "grooming_brush";
+  const isDecorItem = itemType?.startsWith("decor_") ?? false;
+  const isEgg = itemType === "common_egg";
+  const isUsable = itemType === "referred_common_gift_box" || isCareItem || isDecorItem || isEgg;
+  carePetOption.hidden = !isCareItem;
+  incubatorOption.hidden = !isEgg;
+  inventoryUseButton.hidden = !isUsable;
+  if (isEgg) {
+    const availableIncubators = inventoryItems.filter((item) =>
+      ["basic_incubator", "cozy_incubator", "advanced_incubator"].includes(item.item_type)
+    );
+    const selectedIncubator = availableIncubators.find(
+      (item) => item.item_type === incubatorChoice.value,
+    ) ?? availableIncubators[0];
+    incubatorChoice.replaceChildren();
+    for (const incubator of availableIncubators) {
+      const option = document.createElement("option");
+      option.value = incubator.item_type;
+      option.textContent = `${incubator.name} (${incubator.quantity})`;
+      incubatorChoice.append(option);
+    }
+    if (selectedIncubator) incubatorChoice.value = selectedIncubator.item_type;
+  }
+  populateCarePetOptions();
+  inventoryUseButton.textContent = isEgg
+    ? "Start incubation"
+    : isCareItem
+      ? "Care for pet"
+      : isDecorItem
+        ? "Equip at home"
+        : "Use";
+  inventoryUseButton.disabled =
+    !selectedItem ||
+    (isEgg && !inventoryItems.some((item) =>
+      ["basic_incubator", "cozy_incubator", "advanced_incubator"].includes(item.item_type)
+    )) ||
+    (isCareItem && !ownedPetCache.some((pet) => Number(pet.affection ?? 0) < 100));
+  inventoryDeleteButton.disabled = !selectedItem;
+  for (const button of inventoryCategoryButtons) {
+    const isActive = button.dataset.inventoryCategory === inventoryCategory;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  }
+}
+
+function populateCarePetOptions() {
+  const previousPetId = carePetTarget.value;
+  const pets = ownedPetCache.filter((pet) => Number(pet.affection ?? 0) < 100);
+  carePetTarget.replaceChildren();
+  for (const pet of pets) {
+    const option = document.createElement("option");
+    option.value = pet.id;
+    option.textContent = `${pet.pet_catalog?.name ?? "Mochipet"} (${pet.affection ?? 0}/100)`;
+    carePetTarget.append(option);
+  }
+  if (pets.some((pet) => pet.id === previousPetId)) carePetTarget.value = previousPetId;
+  carePetTarget.disabled = pets.length === 0;
+}
+
+function renderCraftingRecipes() {
+  craftingRecipes.replaceChildren();
+  for (const recipe of craftingRecipeDefinitions) {
+    const card = document.createElement("article");
+    card.className = "crafting-recipe";
+    const icon = document.createElement("span");
+    icon.className = "crafting-recipe-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = recipe.glyph;
+    const name = document.createElement("h4");
+    name.textContent = recipe.name;
+    const cost = document.createElement("p");
+    cost.textContent = recipe.costs;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "inventory-action inventory-action--use";
+    button.textContent = "Craft";
+    button.disabled = !recipe.requires.every(([itemType, quantity]) =>
+      inventoryItems.some((item) => item.item_type === itemType && item.quantity >= quantity)
+    );
+    button.addEventListener("click", () => void craftGameItem(recipe, button));
+    card.append(icon, name, cost, button);
+    craftingRecipes.append(card);
+  }
+}
+
+async function loadGameFeatures() {
+  if (!supabase || !signedInUserId) return false;
+  try {
+    const [expeditionResult, incubationResult, decorResult] = await Promise.all([
+      supabase
+        .from("pet_expeditions")
+        .select("id, owned_pet_id, started_at, completes_at, claimed_at")
+        .eq("profile_id", signedInUserId)
+        .is("claimed_at", null)
+        .maybeSingle(),
+      supabase
+        .from("pet_incubations")
+        .select("id, incubator_type, started_at, completes_at, hatched_at")
+        .eq("profile_id", signedInUserId)
+        .is("hatched_at", null)
+        .maybeSingle(),
+      supabase
+        .from("pet_home_decor")
+        .select("slot, item_type")
+        .eq("profile_id", signedInUserId),
+    ]);
+    for (const result of [expeditionResult, incubationResult, decorResult]) {
+      if (result.error) throw result.error;
+    }
+    activeExpedition = expeditionResult.data;
+    activeIncubation = incubationResult.data;
+    equippedDecor = decorResult.data ?? [];
+    renderGameFeatures();
+    return true;
+  } catch (error) {
+    expeditionStatus.textContent = `Could not load expeditions: ${error.message}`;
+    incubationStatus.textContent = `Could not load incubation: ${error.message}`;
+    return false;
+  }
+}
+
+function renderGameActivitySelectors() {
+  const previousPetId = expeditionPetSelect.value;
+  const idlePets = ownedPetCache.filter((pet) => !pet.is_active);
+  expeditionPetSelect.replaceChildren();
+  if (!idlePets.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "You need an idle pet";
+    expeditionPetSelect.append(option);
+  } else {
+    for (const pet of idlePets) {
+      const option = document.createElement("option");
+      option.value = pet.id;
+      option.textContent = pet.pet_catalog?.name ?? "Mochipet";
+      expeditionPetSelect.append(option);
+    }
+    if (idlePets.some((pet) => pet.id === previousPetId)) {
+      expeditionPetSelect.value = previousPetId;
+    }
+  }
+  expeditionPetSelect.disabled = idlePets.length === 0 || Boolean(activeExpedition);
+  renderGameFeatures();
+}
+
+function renderGameFeatures() {
+  const expeditionPet = ownedPetCache.find((pet) => pet.id === activeExpedition?.owned_pet_id);
+  expeditionPetSelect.disabled = Boolean(activeExpedition) ||
+    !ownedPetCache.some((pet) => !pet.is_active);
+  if (activeExpedition) {
+    const ready = Date.now() >= new Date(activeExpedition.completes_at).getTime();
+    expeditionAction.textContent = ready ? "Claim expedition rewards" : "Exploring…";
+    expeditionAction.disabled = !ready;
+    expeditionStatus.textContent = ready
+      ? `${expeditionPet?.pet_catalog?.name ?? "Your pet"} is back with supplies!`
+      : `${expeditionPet?.pet_catalog?.name ?? "Your pet"} returns ${new Date(activeExpedition.completes_at).toLocaleString()}. Higher affection improves the chance of finding a Moon Crystal.`;
+  } else {
+    expeditionAction.textContent = "Start 4-hour expedition";
+    expeditionAction.disabled = expeditionPetSelect.disabled || !expeditionPetSelect.value;
+    expeditionStatus.textContent = "Choose an idle pet to explore.";
+  }
+
+  if (activeIncubation) {
+    const ready = Date.now() >= new Date(activeIncubation.completes_at).getTime();
+    const incubatorNames = {
+      basic_incubator: "Basic Incubator",
+      cozy_incubator: "Cozy Incubator",
+      advanced_incubator: "Advanced Incubator",
+    };
+    incubationStatus.textContent = ready
+      ? "Your egg is ready to hatch!"
+      : `${incubatorNames[activeIncubation.incubator_type]} · Hatches ${new Date(activeIncubation.completes_at).toLocaleString()}.`;
+    hatchEggButton.hidden = !ready;
+    hatchEggButton.disabled = !ready;
+  } else {
+    incubationStatus.textContent = "No egg is incubating. Craft an egg and incubator to begin.";
+    hatchEggButton.hidden = true;
+  }
+
+  renderHomeDecor();
+}
+
+function renderGameActivityTimers() {
+  if (!activeExpedition && !activeIncubation) return;
+  renderGameFeatures();
+}
+
+function renderHomeDecor() {
+  const decorNames = {
+    bed: "Bed",
+    toy: "Toy",
+    room: "Room",
+  };
+  const itemNames = {
+    decor_soft_bed: "Soft Pet Bed",
+    decor_plush_toy: "Plush Toy",
+    decor_star_lamp: "Star Lamp",
+  };
+  homeDecorList.replaceChildren();
+  for (const slot of ["bed", "toy", "room"]) {
+    const equipped = equippedDecor.find((item) => item.slot === slot);
+    const entry = document.createElement("div");
+    entry.className = "home-decor-slot";
+    const label = document.createElement("strong");
+    label.textContent = decorNames[slot];
+    const value = document.createElement("span");
+    value.textContent = equipped ? itemNames[equipped.item_type] : "Empty";
+    entry.append(label, value);
+    homeDecorList.append(entry);
+  }
+}
+
+async function craftGameItem(recipe, button) {
+  button.disabled = true;
+  craftingStatus.textContent = `Crafting ${recipe.name}…`;
+  try {
+    const result = await invokeAccountAdmin({ action: "craft_item", recipe: recipe.id });
+    const [inventoryLoaded] = await Promise.all([loadInventory(), loadGameFeatures()]);
+    craftingStatus.textContent = inventoryLoaded
+      ? `Crafted ${result.itemName}.`
+      : `${result.itemName} crafted. Reload to refresh your bag.`;
+  } catch (error) {
+    craftingStatus.textContent = error.message;
+    renderCraftingRecipes();
+  }
+}
+
+async function handleExpeditionAction() {
+  if (expeditionAction.disabled) return;
+  expeditionAction.disabled = true;
+  try {
+    if (activeExpedition) {
+      const result = await invokeAccountAdmin({
+        action: "claim_expedition",
+        expeditionId: activeExpedition.id,
+      });
+      await Promise.all([loadInventory(), loadGameFeatures(), loadOwnedPets()]);
+      const rewardText = (result.rewards ?? [])
+        .map((reward) => `${reward.quantity} ${reward.name}`)
+        .join(", ");
+      expeditionStatus.textContent = `Expedition complete! Found ${rewardText}.`;
+    } else {
+      const result = await invokeAccountAdmin({
+        action: "start_expedition",
+        ownedPetId: expeditionPetSelect.value,
+      });
+      activeExpedition = result;
+      await Promise.all([loadGameFeatures(), loadOwnedPets()]);
+    }
+  } catch (error) {
+    expeditionStatus.textContent = error.message;
+    renderGameFeatures();
+  }
+}
+
+async function startEggIncubation() {
+  if (!window.confirm("Use one Common Egg and the selected incubator?")) return;
+  inventoryUseButton.disabled = true;
+  try {
+    const result = await invokeAccountAdmin({
+      action: "start_incubation",
+      incubatorType: incubatorChoice.value,
+    });
+    await Promise.all([loadInventory(), loadGameFeatures()]);
+    inventoryStatus.textContent = `Incubation started. Your egg will be ready ${new Date(result.completesAt).toLocaleString()}.`;
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    renderInventory();
+  }
+}
+
+async function hatchIncubatedEgg() {
+  if (!activeIncubation || hatchEggButton.disabled) return;
+  hatchEggButton.disabled = true;
+  incubationStatus.textContent = "Hatching your egg…";
+  try {
+    const result = await invokeAccountAdmin({
+      action: "hatch_egg",
+      incubationId: activeIncubation.id,
+    });
+    await Promise.all([loadOwnedPets(), loadGameFeatures(), refreshPetEarnings()]);
+    incubationStatus.textContent = `Your egg hatched into a Common ${result.petName}!`;
+  } catch (error) {
+    incubationStatus.textContent = error.message;
+    await loadGameFeatures();
+  }
+}
+
+async function careForPet(item) {
+  const ownedPetId = carePetTarget.value;
+  if (!ownedPetId) return;
+  inventoryUseButton.disabled = true;
+  try {
+    const result = await invokeAccountAdmin({
+      action: "care_pet",
+      ownedPetId,
+      itemType: item.item_type,
+    });
+    await Promise.all([loadInventory(), loadOwnedPets()]);
+    inventoryStatus.textContent = `${item.name} used. Pet affection is now ${result.affection}/100.`;
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    renderInventory();
+  }
+}
+
+async function equipDecor(item) {
+  inventoryUseButton.disabled = true;
+  try {
+    const result = await invokeAccountAdmin({
+      action: "equip_decor",
+      itemType: item.item_type,
+    });
+    await Promise.all([loadInventory(), loadGameFeatures()]);
+    inventoryStatus.textContent = `${result.itemName} equipped in your home.`;
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    renderInventory();
+  }
+}
+
+async function useSelectedInventoryItem() {
+  if (inventoryUseButton.disabled) return;
+  const item = inventoryItems.find((entry) => entry.item_type === selectedInventoryItemType);
+  if (!item) return;
+  if (item.item_type === "referred_common_gift_box") {
+    await useReferredGiftBox();
+  } else if (item.item_type === "common_egg") {
+    await startEggIncubation();
+  } else if (item.item_type === "mochi_treat" || item.item_type === "grooming_brush") {
+    await careForPet(item);
+  } else if (item.item_type.startsWith("decor_")) {
+    await equipDecor(item);
+  }
+}
+
+async function useReferredGiftBox(button = inventoryUseButton) {
+  if (button.disabled) return;
+  if (!window.confirm("Use this Referred Gift Box to receive one random Common pet?")) return;
+
+  button.disabled = true;
+  inventoryStatus.textContent = "Using gift box…";
+  try {
+    const result = await invokeAccountAdmin({ action: "open_gift" });
+    const [inventoryLoaded] = await Promise.all([
+      loadInventory(),
+      loadOwnedPets(),
+      refreshPetEarnings(),
+      loadGameFeatures(),
+    ]);
+    inventoryStatus.textContent =
+      inventoryLoaded
+        ? `Gift box used! You received one random Common ${result.petName}.`
+        : "Gift box used, but inventory could not refresh. Reload to check.";
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    button.disabled = false;
+  }
+}
+
+async function deleteInventoryItem(button = inventoryDeleteButton) {
+  const item = inventoryItems.find((entry) => entry.item_type === selectedInventoryItemType);
+  if (!item || button.disabled) return;
+  if (!window.confirm(`Delete one ${item.name}? The rest of the stack will stay in your bag.`)) return;
+
+  button.disabled = true;
+  inventoryUseButton.disabled = true;
+  inventoryStatus.textContent = `Deleting one ${item.name}…`;
+  try {
+    await invokeAccountAdmin({
+      action: "delete_inventory_item",
+      itemType: item.item_type,
+    });
+    const inventoryLoaded = await loadInventory();
+    inventoryStatus.textContent = inventoryLoaded
+      ? `One ${item.name} deleted.`
+      : "Item deleted, but inventory could not refresh. Reload to check.";
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    button.disabled = false;
+    inventoryUseButton.disabled = false;
+  }
+}
+
+async function purchasePet(pet, button) {
+  if (button.disabled) return;
+  if (
+    !window.confirm(
+      `Buy ${pet.name} for ${Number(pet.price_points).toLocaleString()} MochiPoints?`,
+    )
+  ) {
+    return;
+  }
+
+  button.disabled = true;
+  showStatus(petShopStatus, `Buying ${pet.name}…`);
+  try {
+    const result = await invokeAccountAdmin({ action: "purchase", petId: pet.id });
+    currentPointsBalance = Number(result.balance);
+    renderPointsBalance();
+    const [shopLoaded, collectionLoaded] = await Promise.all([loadPetShop(), loadOwnedPets()]);
+    await refreshPetEarnings();
+    showStatus(
+      petShopStatus,
+      shopLoaded && collectionLoaded
+        ? `${pet.name} added to your collection.`
+        : "Purchase completed, but your pet views could not refresh. Reload the page to check.",
+      shopLoaded && collectionLoaded ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(petShopStatus, error.message, "error");
+    button.disabled = false;
+  }
+}
+
+async function setPetActive(ownedPet, isActive, button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  showStatus(activePetStatus, isActive ? "Activating your Mochipet…" : "Setting your Mochipet idle…");
+  try {
+    const result = await invokeAccountAdmin({
+      action: isActive ? "activate" : "deactivate",
+      ownedPetId: ownedPet.id,
+    });
+    const [loaded] = await Promise.all([loadOwnedPets(), refreshPetEarnings()]);
+    if (!loaded) {
+      showStatus(
+        activePetStatus,
+        isActive ? "Pet activated. Reload to refresh your collection." : "Pet set idle. Reload to refresh your collection.",
+        "success",
+      );
+    } else {
+      activePetCount = Number(result.activeCount);
+    }
+  } catch (error) {
+    showStatus(activePetStatus, error.message, "error");
+    button.disabled = false;
+  }
+}
+
+async function sellPet(ownedPet, button) {
+  if (button.disabled) return;
+  const pet = ownedPet.pet_catalog;
+  const displayedSalePrice = Number(pet.price_points) / 2;
+  if (
+    !window.confirm(
+      `Sell ${pet.name} back to the shop for half its current price (currently ${displayedSalePrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} MochiPoints)? The pet will be removed from your collection.`,
+    )
+  ) {
+    return;
+  }
+
+  button.disabled = true;
+  showStatus(activePetStatus, `Selling ${pet.name}…`);
+  try {
+    const result = await invokeAccountAdmin({
+      action: "sell",
+      ownedPetId: ownedPet.id,
+    });
+    currentPointsBalance = Number(result.balance);
+    fractionalPointsBalance = Number(result.fractional ?? 0);
+    renderPointsBalance();
+
+    const [shopLoaded, collectionLoaded] = await Promise.all([loadPetShop(), loadOwnedPets()]);
+    const earningsLoaded = await refreshPetEarnings();
+    const salePrice = Number(result.saleAmount);
+    const message = `${pet.name} sold for ${salePrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} MochiPoints.`;
+    showStatus(
+      activePetStatus,
+      shopLoaded && collectionLoaded && earningsLoaded
+        ? message
+        : `${message} Reload to refresh your shop, collection, and balance.`,
+      shopLoaded && collectionLoaded && earningsLoaded ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(activePetStatus, error.message, "error");
+    button.disabled = false;
+  }
+}
+
+async function mergePets(firstPet, secondPet, button) {
+  if (button.disabled) return;
+  const rarity = getRarityLabel(firstPet.rarity);
+  const nextRarity = getRarityLabel(
+    {
+      common: "uncommon",
+      uncommon: "rare",
+      rare: "epic",
+      epic: "legendary",
+    }[firstPet.rarity],
+  );
+  const petName = firstPet.pet_catalog.name;
+  if (
+    !window.confirm(
+      `Merge these two idle ${rarity} ${petName} pets into one ${nextRarity} pet? Both pets will be consumed. Any saved fractional earnings will be added to your MochiPoints.`,
+    )
+  ) {
+    return;
+  }
+
+  button.disabled = true;
+  showStatus(activePetStatus, `Merging ${petName} pets…`);
+  try {
+    const result = await invokeAccountAdmin({
+      action: "merge",
+      ownedPetId: firstPet.id,
+      partnerPetId: secondPet.id,
+    });
+    currentPointsBalance = Number(result.balance);
+    fractionalPointsBalance = Number(result.fractional ?? 0);
+    renderPointsBalance();
+
+    const collectionLoaded = await loadOwnedPets();
+    await refreshPetEarnings();
+    showStatus(
+      activePetStatus,
+      collectionLoaded
+        ? `Two ${rarity} ${petName} pets evolved into one ${getRarityLabel(result.rarity)} ${petName}!`
+        : "Merge completed, but your collection could not refresh. Reload to check your pets.",
+      collectionLoaded ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(activePetStatus, error.message, "error");
+    button.disabled = false;
+  }
+}
+
+function createMemberCard(member) {
+  const card = document.createElement("article");
+  card.className = "member-card";
+
+  const email = document.createElement("p");
+  email.className = "member-email";
+  email.textContent = member.email;
+
+  const points = document.createElement("p");
+  points.className = "member-points";
+  points.textContent = `${Number(member.points_balance).toLocaleString()} MochiPoints`;
+
+  const meta = document.createElement("div");
+  meta.className = "member-meta";
+
+  const status = document.createElement("span");
+  status.className = `member-state member-state--${member.status}`;
+  status.textContent = member.status;
+
+  const created = document.createElement("time");
+  created.dateTime = member.created_at;
+  created.textContent = new Date(member.created_at).toLocaleDateString();
+  meta.append(status, created);
+
+  const actions = document.createElement("div");
+  actions.className = "member-actions";
+
+  if (member.status !== "approved") {
+    const approveButton = document.createElement("button");
+    approveButton.className = "member-action member-action--approve";
+    approveButton.type = "button";
+    approveButton.textContent = member.status === "banned" ? "Unban & approve" : "Approve";
+    approveButton.addEventListener("click", () => updateMember(member, "approve", approveButton));
+    actions.append(approveButton);
+  }
+
+  if (member.status === "approved") {
+    const banButton = document.createElement("button");
+    banButton.className = "member-action";
+    banButton.type = "button";
+    banButton.textContent = "Ban";
+    banButton.addEventListener("click", () => updateMember(member, "ban", banButton));
+    actions.append(banButton);
+  }
+
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "member-action member-action--delete";
+  deleteButton.type = "button";
+  deleteButton.textContent = "Delete";
+  deleteButton.addEventListener("click", () => updateMember(member, "delete", deleteButton));
+  actions.append(deleteButton);
+
+  const pointsForm = document.createElement("form");
+  pointsForm.className = "member-points-form";
+
+  const pointsInput = document.createElement("input");
+  pointsInput.className = "member-points-input";
+  pointsInput.type = "number";
+  pointsInput.min = "1";
+  pointsInput.max = "2147483647";
+  pointsInput.step = "1";
+  pointsInput.inputMode = "numeric";
+  pointsInput.placeholder = "Points to add";
+  pointsInput.setAttribute("aria-label", `Points to add to ${member.email}`);
+  pointsInput.required = true;
+
+  const noteInput = document.createElement("input");
+  noteInput.className = "member-points-input member-points-note";
+  noteInput.type = "text";
+  noteInput.maxLength = 240;
+  noteInput.placeholder = "Payment note (optional)";
+  noteInput.setAttribute("aria-label", `Payment note for ${member.email}`);
+
+  const addPointsButton = document.createElement("button");
+  addPointsButton.className = "member-action member-action--points";
+  addPointsButton.type = "submit";
+  addPointsButton.textContent = "Add points";
+
+  pointsForm.append(pointsInput, noteInput, addPointsButton);
+  pointsForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitPoints(member.id, pointsInput, noteInput, addPointsButton);
+  });
+
+  card.append(email, points, meta);
+  if (member.status === "approved") {
+    card.append(pointsForm, createItemGrantForm(member.id, member.email));
+  }
+  card.append(actions);
+  return card;
+}
+
+function createItemGrantForm(userId, email) {
+  const itemGrantForm = document.createElement("form");
+  itemGrantForm.className = "member-points-form";
+  itemGrantForm.setAttribute("aria-label", `Send an item to ${email}`);
+
+  const itemSelect = document.createElement("select");
+  itemSelect.className = "member-points-input";
+  itemSelect.setAttribute("aria-label", `Item to send to ${email}`);
+  itemSelect.required = true;
+  const chooseItem = document.createElement("option");
+  chooseItem.value = "";
+  chooseItem.textContent = "Choose item";
+  chooseItem.disabled = true;
+  chooseItem.selected = true;
+  itemSelect.append(chooseItem);
+  for (const [itemType, itemName] of adminGrantableItems) {
+    const option = document.createElement("option");
+    option.value = itemType;
+    option.textContent = itemName;
+    itemSelect.append(option);
+  }
+
+  const itemQuantity = document.createElement("input");
+  itemQuantity.className = "member-points-input";
+  itemQuantity.type = "number";
+  itemQuantity.min = "1";
+  itemQuantity.max = "100";
+  itemQuantity.step = "1";
+  itemQuantity.value = "1";
+  itemQuantity.placeholder = "Qty (max 100)";
+  itemQuantity.inputMode = "numeric";
+  itemQuantity.setAttribute("aria-label", `Quantity to send to ${email}`);
+  itemQuantity.required = true;
+
+  const sendItemButton = document.createElement("button");
+  sendItemButton.className = "member-action member-action--points";
+  sendItemButton.type = "submit";
+  sendItemButton.textContent = "Send item";
+  itemGrantForm.append(itemSelect, itemQuantity, sendItemButton);
+  itemGrantForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitMemberItem(userId, email, itemSelect, itemQuantity, sendItemButton);
+  });
+  return itemGrantForm;
+}
+
+function createAdminRecipientCard(member) {
+  const card = document.createElement("article");
+  card.className = "member-card";
+
+  const email = document.createElement("p");
+  email.className = "member-email";
+  email.textContent = member.email;
+
+  const role = document.createElement("p");
+  role.className = "member-points";
+  role.textContent = "Administrator";
+
+  card.append(email, role, createItemGrantForm(member.id, member.email));
+  return card;
+}
+
+function createCatalogInput(type, name, value, placeholder, options = {}) {
+  const input = document.createElement(type === "textarea" ? "textarea" : "input");
+  input.className = `member-points-input${type === "textarea" ? " pet-description-input" : ""}`;
+  if (type !== "textarea") input.type = type;
+  input.name = name;
+  input.value = value ?? "";
+  input.placeholder = placeholder;
+  input.setAttribute("aria-label", placeholder);
+  if (options.required) input.required = true;
+  if (options.min !== undefined) input.min = String(options.min);
+  if (options.max !== undefined) input.max = String(options.max);
+  if (options.maxLength !== undefined) input.maxLength = options.maxLength;
+  if (type === "number") {
+    input.step = "1";
+    input.inputMode = "numeric";
+  }
+  return input;
+}
+
+function createImageKeySelect(value, label) {
+  const select = document.createElement("select");
+  select.className = "member-points-input";
+  select.name = "image_key";
+  select.setAttribute("aria-label", label);
+  for (const [key, name] of [
+    ["cat", "Mochi cat"],
+    ["puppy", "Mochi puppy"],
+    ["bunny", "Mochi bunny"],
+    ["fox", "Mochi fox"],
+    ["bear", "Mochi bear"],
+    ["dragon", "Mochi dragon"],
+  ]) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = name;
+    select.append(option);
+  }
+  select.value = value;
+  return select;
+}
+
+function createRaritySelect(value, label) {
+  const select = document.createElement("select");
+  select.className = "member-points-input";
+  select.name = "rarity";
+  select.setAttribute("aria-label", label);
+  for (const [rarity, rate] of [
+    ["common", "0.00003"],
+    ["uncommon", "0.00006"],
+    ["rare", "0.00009"],
+    ["epic", "0.00015"],
+    ["legendary", "0.00030"],
+  ]) {
+    const option = document.createElement("option");
+    option.value = rarity;
+    option.textContent = `${getRarityLabel(rarity)} — ${rate} points/hour`;
+    select.append(option);
+  }
+  select.value = value;
+  return select;
+}
+
+function createAdminPetCard(pet) {
+  const card = document.createElement("article");
+  card.className = "admin-pet-card";
+  card.append(createPetImage(pet));
+
+  const form = document.createElement("form");
+  form.className = "pet-admin-edit-form";
+  form.append(
+    createCatalogInput("text", "name", pet.name, "Pet name", {
+      required: true,
+      maxLength: 80,
+    }),
+    createCatalogInput("textarea", "description", pet.description, "Short description", {
+      maxLength: 300,
+    }),
+    createImageKeySelect(pet.image_key, "Pet picture"),
+    createRaritySelect(pet.rarity, "Pet rarity and earning rate"),
+    createCatalogInput("number", "price_points", pet.price_points, "Price in points", {
+      required: true,
+      min: 1,
+      max: 2147483647,
+    }),
+    createCatalogInput("number", "stock", pet.stock, "Stock", {
+      required: true,
+      min: 0,
+      max: 2147483647,
+    }),
+  );
+
+  const activeLabel = document.createElement("label");
+  activeLabel.className = "pet-active-toggle";
+  const activeInput = document.createElement("input");
+  activeInput.type = "checkbox";
+  activeInput.name = "is_active";
+  activeInput.checked = pet.is_active;
+  activeLabel.append(activeInput, document.createTextNode("Show in shop"));
+
+  const saveButton = document.createElement("button");
+  saveButton.className = "member-action member-action--points";
+  saveButton.type = "submit";
+  saveButton.textContent = "Save pet";
+
+  form.append(activeLabel, saveButton);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void savePetCatalog(form, "catalog_update", pet.id, saveButton);
+  });
+  card.append(form);
+  return card;
+}
+
+function getPetFormValues(form) {
+  const values = new FormData(form);
+  return {
+    name: String(values.get("name") ?? "").trim(),
+    description: String(values.get("description") ?? "").trim(),
+    image_key: String(values.get("image_key") ?? ""),
+    rarity: String(values.get("rarity") ?? ""),
+    price_points: Number(values.get("price_points")),
+    stock: Number(values.get("stock")),
+    is_active: values.get("is_active") === "on",
+  };
+}
+
+function validatePetValues(pet) {
+  if (!pet.name || pet.name.length > 80) return "Enter a pet name up to 80 characters.";
+  if (pet.description.length > 300) return "Pet descriptions must be 300 characters or fewer.";
+  if (!["cat", "puppy", "bunny", "fox", "bear", "dragon"].includes(pet.image_key)) {
+    return "Choose one of the pet pictures.";
+  }
+  if (!["common", "uncommon", "rare", "epic", "legendary"].includes(pet.rarity)) {
+    return "Choose a pet rarity.";
+  }
+  if (!Number.isSafeInteger(pet.price_points) || pet.price_points < 1) {
+    return "Pet price must be a whole number greater than zero.";
+  }
+  if (!Number.isSafeInteger(pet.stock) || pet.stock < 0) {
+    return "Stock must be a whole number and cannot be negative.";
+  }
+  return "";
+}
+
+async function savePetCatalog(form, action, petId, button) {
+  const pet = getPetFormValues(form);
+  const validationError = validatePetValues(pet);
+  if (validationError) {
+    showStatus(adminStatus, validationError, "error");
+    return;
+  }
+
+  button.disabled = true;
+  showStatus(adminStatus, "Saving pet listing…");
+  try {
+    await invokeAccountAdmin({ action, petId, ...pet });
+    if (action === "catalog_create") {
+      form.reset();
+      document.querySelector("#pet-create-active").checked = true;
+    }
+    const [membersRefreshed, shopRefreshed] = await Promise.all([
+      loadMembers(),
+      loadPetShop(),
+    ]);
+    const refreshed = membersRefreshed && shopRefreshed;
+    showStatus(
+      adminStatus,
+      refreshed ? "Pet shop listing saved." : "Pet saved, but the list did not refresh. Tap refresh to check.",
+      refreshed ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadMembers() {
+  if (!supabase || adminRequestInFlight || adminPanel.hidden) return false;
+  adminRequestInFlight = true;
+  refreshMembersButton.disabled = true;
+  showStatus(adminStatus, "Loading member accounts…");
+
+  try {
+    const [result, catalog] = await Promise.all([
+      invokeAccountAdmin({ action: "list" }),
+      invokeAccountAdmin({ action: "catalog_list" }),
+    ]);
+    pendingMembersList.replaceChildren();
+    approvedMembersList.replaceChildren();
+    bannedMembersList.replaceChildren();
+    adminRecipientsList.replaceChildren();
+    adminPetList.replaceChildren();
+    for (const pet of catalog.pets) {
+      adminPetList.append(createAdminPetCard(pet));
+    }
+    if (catalog.pets.length === 0) {
+      const emptyCatalog = document.createElement("p");
+      emptyCatalog.className = "pet-section-note";
+      emptyCatalog.textContent = "Add a pet above to start the shop.";
+      adminPetList.append(emptyCatalog);
+    }
+    const pendingMembers = result.members.filter((member) => member.status === "pending");
+    const approvedMembers = result.members.filter((member) => member.status === "approved");
+    const bannedMembers = result.members.filter((member) => member.status === "banned");
+    renderAdminMemberList(pendingMembersList, pendingMembers, "No accounts awaiting approval.");
+    renderAdminMemberList(approvedMembersList, approvedMembers, "No approved members yet.");
+    renderAdminMemberList(bannedMembersList, bannedMembers, "No banned accounts.");
+    renderAdminRecipientList(result.adminRecipients ?? []);
+    pendingMemberCount.textContent = String(pendingMembers.length);
+    approvedMemberCount.textContent = String(approvedMembers.length);
+    bannedMemberCount.textContent = String(bannedMembers.length);
+    showStatus(adminStatus, `${result.members.length} member account(s) loaded.`, "success");
+    return true;
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+    return false;
+  } finally {
+    adminRequestInFlight = false;
+    refreshMembersButton.disabled = false;
+  }
+}
+
+function renderAdminMemberList(container, members, emptyMessage) {
+  container.replaceChildren();
+  if (members.length === 0) {
+    const emptyState = document.createElement("p");
+    emptyState.className = "pet-section-note";
+    emptyState.textContent = emptyMessage;
+    container.append(emptyState);
+    return;
+  }
+  for (const member of members) {
+    container.append(createMemberCard(member));
+  }
+}
+
+function renderAdminRecipientList(recipients) {
+  adminRecipientsList.replaceChildren();
+  if (recipients.length === 0) {
+    const emptyState = document.createElement("p");
+    emptyState.className = "pet-section-note";
+    emptyState.textContent = "No approved administrator accounts.";
+    adminRecipientsList.append(emptyState);
+    return;
+  }
+  for (const recipient of recipients) {
+    adminRecipientsList.append(createAdminRecipientCard(recipient));
+  }
+}
+
+async function submitPoints(userId, pointsInput, noteInput, button) {
+  if (button.disabled) return;
+
+  const points = Number(pointsInput.value);
+  if (!Number.isSafeInteger(points) || points < 1 || points > 2147483647) {
+    showStatus(adminStatus, "Enter a whole number of points greater than zero.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  pointsInput.disabled = true;
+  noteInput.disabled = true;
+  showStatus(adminStatus, "Adding points…");
+  try {
+    const result = await invokeAccountAdmin({
+      action: "add_points",
+      userId,
+      points,
+      note: noteInput.value.trim(),
+    });
+    pointsInput.value = "";
+    noteInput.value = "";
+    let refreshed = false;
+    if (userId === signedInUserId) {
+      currentPointsBalance = Number(result.balance);
+      renderPointsBalance();
+      refreshed = await loadPetShop();
+      await refreshPetEarnings();
+    } else {
+      refreshed = await loadMembers();
+    }
+    showStatus(
+      adminStatus,
+      refreshed
+        ? `${points.toLocaleString()} points added. New balance: ${Number(result.balance).toLocaleString()}.`
+        : "Points were added, but the list did not refresh. Tap refresh to check the balance.",
+      refreshed ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+    pointsInput.disabled = false;
+    noteInput.disabled = false;
+  }
+}
+
+async function submitMemberItem(userId, email, itemSelect, quantityInput, button) {
+  if (button.disabled) return;
+  const quantity = Number(quantityInput.value);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+    showStatus(adminStatus, "Enter an item quantity from 1 to 100.", "error");
+    return;
+  }
+
+  button.disabled = true;
+  itemSelect.disabled = true;
+  quantityInput.disabled = true;
+  const itemName = itemSelect.selectedOptions[0]?.textContent ?? "Item";
+  showStatus(adminStatus, `Sending ${itemName}…`);
+  try {
+    const result = await invokeAccountAdmin({
+      action: "grant_item",
+      userId,
+      itemType: itemSelect.value,
+      quantity,
+    });
+    const [membersRefreshed, inventoryRefreshed] = await Promise.all([
+      loadMembers(),
+      userId === signedInUserId ? loadInventory() : Promise.resolve(true),
+    ]);
+    const refreshed = membersRefreshed && inventoryRefreshed;
+    const recipient = userId === signedInUserId ? "your account" : email;
+    showStatus(
+      adminStatus,
+      refreshed
+        ? `Sent ${quantity} ${result.itemName} to ${recipient}.`
+        : `Sent ${quantity} ${result.itemName} to ${recipient}, but the latest data did not refresh. Tap refresh to check.`,
+      refreshed ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+    itemSelect.disabled = false;
+    quantityInput.disabled = false;
+  }
+}
+
+async function updateMember(member, action, button) {
+  const confirmation =
+    action === "ban"
+      ? `Ban ${member.email}? They will no longer be able to sign in.`
+      : action === "delete"
+        ? `Permanently delete ${member.email}? This cannot be undone.`
+        : "";
+  if (confirmation && !window.confirm(confirmation)) {
+    return;
+  }
+
+  button.disabled = true;
+  showStatus(adminStatus, "Updating account…");
+  try {
+    await invokeAccountAdmin({ action, userId: member.id });
+    showStatus(
+      adminStatus,
+      action === "delete" ? "Account permanently deleted." : "Account updated.",
+      "success",
+    );
+    await loadMembers();
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+setMode("login");
+
+for (const tab of accountTabs) {
+  tab.addEventListener("click", () => setAccountTab(tab.dataset.accountTab));
+  tab.addEventListener("keydown", (event) => {
+    const visibleTabs = accountTabs.filter((candidate) => !candidate.hidden);
+    const currentIndex = visibleTabs.indexOf(tab);
+    let nextIndex;
+
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % visibleTabs.length;
+    else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + visibleTabs.length) % visibleTabs.length;
+    } else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = visibleTabs.length - 1;
+    else return;
+
+    event.preventDefault();
+    setAccountTab(visibleTabs[nextIndex].dataset.accountTab, true);
+  });
+}
+
+copyReferralLink.addEventListener("click", async () => {
+  if (!referralLink.value) return;
+  try {
+    await navigator.clipboard.writeText(referralLink.value);
+    showStatus(referralStatus, "Referral link copied.", "success");
+  } catch {
+    referralLink.select();
+    document.execCommand("copy");
+    showStatus(referralStatus, "Referral link copied.", "success");
+  }
+});
+
+const { VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY } = import.meta.env;
+
+if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
+  showStatus(
+    authStatus,
+    "Add your Supabase URL and publishable/anon key to .env, then restart the app.",
+    "error",
+  );
+  submitButton.disabled = true;
+} else {
+  try {
+    supabase = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY);
+    supabase.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => {
+        void renderSession(session);
+      }, 0);
+    });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        showStatus(authStatus, error.message, "error");
+        return;
+      }
+      void renderSession(data.session);
+    });
+  } catch (error) {
+    showStatus(authStatus, `Supabase configuration error: ${error.message}`, "error");
+    submitButton.disabled = true;
+  }
+}
+
+loginTab.addEventListener("click", () => setMode("login"));
+registerTab.addEventListener("click", () => setMode("register"));
+refreshMembersButton.addEventListener("click", loadMembers);
+petCreateForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void savePetCatalog(petCreateForm, "catalog_create", null, petCreateButton);
+});
+selfPointsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!signedInUserId) return;
+  void submitPoints(signedInUserId, selfPointsInput, selfPointsNote, selfPointsButton);
+});
+
+togglePasswordButton.addEventListener("click", () => {
+  const showing = passwordInput.type === "text";
+  passwordInput.type = showing ? "password" : "text";
+  togglePasswordButton.textContent = showing ? "Show" : "Hide";
+  togglePasswordButton.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+});
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabase) return;
+
+  submitButton.disabled = true;
+  showStatus(authStatus, mode === "register" ? "Creating your account…" : "Signing in…");
+
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  try {
+    if (mode === "register") {
+      const emailRedirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+      const referralCode = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase();
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo,
+          data: referralCode ? { referral_code: referralCode } : {},
+        },
+      });
+
+      if (error) throw error;
+      if (data.session) {
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (signOutError) throw signOutError;
+      }
+      showStatus(
+        authStatus,
+        data.session
+          ? "Registration received. An admin must approve your account before you can sign in."
+          : "Account created. Confirm your email if requested; an admin must approve it before you can sign in.",
+        "success",
+      );
+    } else {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (signInError) {
+        if (
+          signInError.code === "user_banned" ||
+          signInError.message.toLowerCase().includes("banned")
+        ) {
+          throw new Error("This account has been banned. Contact Mochipets support.");
+        }
+        if (
+          signInError.message === "Invalid login credentials" ||
+          signInError.status === 400
+        ) {
+          throw new Error("Invalid email or password.");
+        }
+        throw signInError;
+      }
+      showStatus(authStatus, "Signed in successfully.", "success");
+    }
+  } catch (error) {
+    showStatus(authStatus, error.message || "Authentication failed. Please try again.", "error");
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+signoutButton.addEventListener("click", async () => {
+  if (!supabase) return;
+  signoutButton.disabled = true;
+  showStatus(accountStatus, "Signing out…");
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    showStatus(authStatus, "You have signed out.", "success");
+  } catch (error) {
+    showStatus(accountStatus, error.message || "Could not sign out. Please try again.", "error");
+  } finally {
+    signoutButton.disabled = false;
+  }
+});
