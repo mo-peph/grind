@@ -298,10 +298,79 @@ Deno.serve(async (request) => {
       action === "start_expedition" ||
       action === "claim_expedition" ||
       action === "start_incubation" ||
-      action === "hatch_egg"
+      action === "hatch_egg" ||
+      action === "buy_withdrawal_slips" ||
+      action === "create_withdrawal_request" ||
+      action === "withdrawal_list"
     ) {
       const user = await requireApprovedUser(request);
       if ("error" in user) return respond(403, { error: user.error }, origin);
+
+      if (action === "withdrawal_list") {
+        const { data: requests, error } = await adminClient
+          .from("withdrawal_requests")
+          .select("id, amount_pesos, gcash_name, gcash_number, status, created_at, reviewed_at, paid_at")
+          .eq("profile_id", user.userId)
+          .order("created_at", { ascending: false })
+          .limit(50);
+        if (error) {
+          console.error("Member withdrawal list failed", error.code);
+          return respond(500, { error: "Could not load withdrawal requests." }, origin);
+        }
+        return respond(200, { requests: requests ?? [] }, origin);
+      }
+
+      if (action === "buy_withdrawal_slips") {
+        const bundle = typeof input.bundle === "number" ? input.bundle : Number.NaN;
+        if (bundle !== 1 && bundle !== 2) {
+          return respond(400, { error: "Choose a one- or two-slip bundle." }, origin);
+        }
+        const { data, error } = await adminClient.rpc("buy_withdrawal_slips", {
+          p_user_id: user.userId,
+          p_bundle: bundle,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Approved account required",
+            "Not enough Referral Coins",
+            "Choose a one- or two-slip bundle",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("Withdrawal slip purchase failed", error.code);
+          return respond(500, { error: "Could not buy withdrawal slips." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
+
+      if (action === "create_withdrawal_request") {
+        const amount = typeof input.amountPesos === "number" ? input.amountPesos : Number.NaN;
+        const gcashName = typeof input.gcashName === "string" ? input.gcashName : "";
+        const gcashNumber = typeof input.gcashNumber === "string" ? input.gcashNumber : "";
+        if (!Number.isSafeInteger(amount) || ![500, 1000].includes(amount)) {
+          return respond(400, { error: "Choose a ₱500 or ₱1,000 withdrawal." }, origin);
+        }
+        const { data, error } = await adminClient.rpc("create_withdrawal_request", {
+          p_user_id: user.userId,
+          p_amount_pesos: amount,
+          p_gcash_name: gcashName,
+          p_gcash_number: gcashNumber,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Choose a ₱500 or ₱1,000 withdrawal",
+            "Enter the GCash account name",
+            "Enter a valid 11-digit GCash mobile number",
+            "Approved account required",
+            "You already have a pending withdrawal request",
+            "Not enough MochiPoints for this withdrawal",
+            "Not enough withdrawal slips for this request",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("Withdrawal request creation failed", error.code);
+          return respond(500, { error: "Could not submit the withdrawal request." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
 
       if (action === "collect_earnings") {
         const { data, error } = await adminClient.rpc("accrue_active_pet_points", {
@@ -585,6 +654,66 @@ Deno.serve(async (request) => {
     const authorization = await requireAdmin(request);
     if ("error" in authorization) {
       return respond(403, { error: authorization.error }, origin);
+    }
+
+    if (action === "withdrawal_admin_list") {
+      const { data: requests, error } = await adminClient
+        .from("withdrawal_requests")
+        .select("id, profile_id, amount_pesos, gcash_name, gcash_number, status, created_at, reviewed_at, paid_at")
+        .order("created_at", { ascending: false })
+        .limit(250);
+      if (error) {
+        console.error("Admin withdrawal list failed", error.code);
+        return respond(500, { error: "Could not load withdrawal requests." }, origin);
+      }
+      const profileIds = [...new Set((requests ?? []).map((request) => request.profile_id))];
+      const { data: profiles, error: profilesError } = profileIds.length
+        ? await adminClient
+          .from("profiles")
+          .select("id, email")
+          .in("id", profileIds)
+        : { data: [], error: null };
+      if (profilesError) {
+        console.error("Withdrawal account lookup failed", profilesError.code);
+        return respond(500, { error: "Could not load withdrawal account details." }, origin);
+      }
+      const profileEmails = new Map((profiles ?? []).map((profile) => [profile.id, profile.email]));
+      return respond(200, {
+        requests: (requests ?? []).map((request) => ({
+          ...request,
+          email: profileEmails.get(request.profile_id) ?? "Account deleted",
+        })),
+      }, origin);
+    }
+
+    if (action === "review_withdrawal") {
+      const requestId = typeof input.requestId === "string" ? input.requestId : "";
+      const reviewAction = typeof input.reviewAction === "string" ? input.reviewAction : "";
+      if (!isUuid(requestId)) return respond(400, { error: "Invalid withdrawal request." }, origin);
+      if (!["approve", "reject", "paid"].includes(reviewAction)) {
+        return respond(400, { error: "Choose a valid withdrawal action." }, origin);
+      }
+      const { data, error } = await adminClient.rpc("review_withdrawal_request", {
+        p_request_id: requestId,
+        p_admin_id: authorization.adminId,
+        p_action: reviewAction,
+      });
+      if (error) {
+        const message = petActionError(error, [
+          "Approved administrator required",
+          "Withdrawal request not found",
+          "Only pending withdrawal requests can be rejected",
+          "Only pending withdrawal requests can be approved",
+          "Approve the withdrawal before marking it paid",
+          "Approved member account required",
+          "Member does not have enough MochiPoints to approve this withdrawal",
+          "Member does not have enough withdrawal slips to approve this request",
+        ]);
+        if (message) return respond(400, { error: message }, origin);
+        console.error("Withdrawal review failed", error.code);
+        return respond(500, { error: "Could not update the withdrawal request." }, origin);
+      }
+      return respond(200, data as Record<string, unknown>, origin);
     }
 
     if (action === "catalog_list") {
