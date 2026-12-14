@@ -1856,6 +1856,29 @@ button:disabled {
     padding: 14px 14px 16px;
   }
 
+  .auth-panel,
+  .account-view,
+  .account-tabs,
+  .account-tab-panel {
+    min-width: 0;
+  }
+
+  .account-tabs {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .account-tab {
+    flex: 0 0 auto;
+    min-width: 82px;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
   .site-header {
     padding: 0 3px;
   }
