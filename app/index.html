@@ -130,6 +130,7 @@
               <button id="shop-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="shop-panel" tabindex="-1" data-account-tab="shop">Shop</button>
               <button id="pets-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="pets-panel" tabindex="-1" data-account-tab="pets">My Pets</button>
               <button id="inventory-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel" tabindex="-1" data-account-tab="inventory">Inventory</button>
+              <button id="withdrawal-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="withdrawal-panel" tabindex="-1" data-account-tab="withdrawal">Withdraw</button>
               <button id="activities-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="activities-panel" tabindex="-1" data-account-tab="activities">Activities</button>
               <button id="admin-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-tab-panel" tabindex="-1" data-account-tab="admin" hidden>Admin</button>
             </nav>
@@ -211,6 +212,7 @@
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="decor">Decor</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="eggs">Eggs</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="incubators">Incubators</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="withdrawal">Withdrawal</button>
                   </nav>
                   <div id="inventory-list" class="inventory-grid" aria-label="Inventory items"></div>
                 </div>
@@ -236,6 +238,58 @@
                     <button id="inventory-use" class="inventory-action inventory-action--use" type="button" disabled hidden>Use</button>
                     <button id="inventory-delete" class="inventory-action inventory-action--delete" type="button" disabled>Delete</button>
                   </div>
+                </section>
+              </section>
+            </div>
+            <div id="withdrawal-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="withdrawal-tab" hidden>
+              <section class="pet-section withdrawal-section" aria-labelledby="withdrawal-title">
+                <h3 id="withdrawal-title">GCash Withdrawals</h3>
+                <p class="pet-section-note">1 MochiPoint = ₱1. Choose a withdrawal slip bundle with Referral Coins, then submit a GCash payout request for admin review.</p>
+                <div class="withdrawal-balances">
+                  <span>MochiPoints <strong id="withdrawal-points-balance">0</strong></span>
+                  <span>Referral Coins <strong id="withdrawal-coins-balance">0</strong></span>
+                  <span>Withdrawal Slips <strong id="withdrawal-slips-balance">0</strong></span>
+                </div>
+                <div class="withdrawal-vouchers" aria-label="Withdrawal slip bundles">
+                  <article class="withdrawal-voucher">
+                    <span class="withdrawal-voucher__brand">MOCHIPETS · GCASH GIFT CERTIFICATE</span>
+                    <strong class="withdrawal-voucher__amount">₱500</strong>
+                    <span class="withdrawal-voucher__detail">1 withdrawal slip · 500 MochiPoints</span>
+                    <span class="withdrawal-voucher__serial">CASH OUT VOUCHER</span>
+                  </article>
+                  <article class="withdrawal-voucher">
+                    <span class="withdrawal-voucher__brand">MOCHIPETS · GCASH GIFT CERTIFICATE</span>
+                    <strong class="withdrawal-voucher__amount">₱1,000</strong>
+                    <span class="withdrawal-voucher__detail">2 withdrawal slips · 1,000 MochiPoints</span>
+                    <span class="withdrawal-voucher__serial">CASH OUT VOUCHER</span>
+                  </article>
+                </div>
+                <div class="withdrawal-slip-shop">
+                  <h4>Get withdrawal slips</h4>
+                  <p class="pet-section-note">Buy one slip for 3 Referral Coins, or a two-slip bundle for 5 Referral Coins.</p>
+                  <div class="withdrawal-slip-actions">
+                    <button id="buy-one-withdrawal-slip" class="member-action member-action--points" type="button">Buy 1 slip · 3 coins</button>
+                    <button id="buy-two-withdrawal-slips" class="member-action member-action--points" type="button">Buy 2 slips · 5 coins</button>
+                  </div>
+                </div>
+                <form id="withdrawal-request-form" class="withdrawal-form">
+                  <h4>Request a GCash withdrawal</h4>
+                  <label for="withdrawal-amount">Payout amount</label>
+                  <select id="withdrawal-amount" class="member-points-input" required>
+                    <option value="500">₱500 · 500 MochiPoints + 1 slip</option>
+                    <option value="1000">₱1,000 · 1,000 MochiPoints + 2 slips</option>
+                  </select>
+                  <label for="withdrawal-gcash-name">GCash account name</label>
+                  <input id="withdrawal-gcash-name" class="member-points-input" type="text" maxlength="80" autocomplete="name" required />
+                  <label for="withdrawal-gcash-number">GCash mobile number</label>
+                  <input id="withdrawal-gcash-number" class="member-points-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" pattern="09[0-9]{9}" maxlength="11" required />
+                  <p class="pet-section-note">Points and slips are only deducted when an admin approves your request. Requests are paid manually to the GCash details you provide.</p>
+                  <p id="withdrawal-status" class="status" role="status" aria-live="polite"></p>
+                  <button id="submit-withdrawal-request" class="primary-button" type="submit">Submit withdrawal request</button>
+                </form>
+                <section class="withdrawal-history" aria-labelledby="withdrawal-history-title">
+                  <h4 id="withdrawal-history-title">My withdrawal requests</h4>
+                  <div id="withdrawal-history-list" class="members-list"></div>
                 </section>
               </section>
             </div>
@@ -287,6 +341,7 @@
                   <button class="admin-section-tab" id="admin-banned-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-banned-panel" data-admin-section="banned">Banned <span id="banned-member-count" class="admin-section-count">0</span></button>
                   <button class="admin-section-tab" id="admin-shop-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-shop-panel" data-admin-section="shop">Shop &amp; Items</button>
                   <button class="admin-section-tab" id="admin-points-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-points-panel" data-admin-section="points">Points</button>
+                  <button class="admin-section-tab" id="admin-withdrawals-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-withdrawals-panel" data-admin-section="withdrawals">Withdrawals <span id="pending-withdrawal-count" class="admin-section-count">0</span></button>
                 </nav>
                 <section id="admin-approvals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-approvals-tab">
                   <p class="pet-section-note">Review accounts waiting for approval.</p>
@@ -342,6 +397,10 @@
                       <input id="self-points-note" class="member-points-input member-points-note" type="text" maxlength="240" placeholder="Payment note (optional)" aria-label="Payment note for my account" />
                       <button id="self-points-button" class="member-action member-action--points" type="submit">Add to my balance</button>
                     </form>
+                  </section>
+                  <section id="admin-withdrawals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-withdrawals-tab" hidden>
+                    <p class="pet-section-note">Review GCash requests. Approving deducts the listed MochiPoints and slips; mark paid only after sending the GCash payment.</p>
+                    <div id="admin-withdrawals-list" class="members-list"></div>
                   </section>
                   <p class="pet-section-note">To adjust a member's balance, open Members and use the controls on their account card.</p>
                 </section>

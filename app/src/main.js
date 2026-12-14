@@ -24,6 +24,8 @@ const pendingMembersList = document.querySelector("#pending-members-list");
 const approvedMembersList = document.querySelector("#approved-members-list");
 const bannedMembersList = document.querySelector("#banned-members-list");
 const adminRecipientsList = document.querySelector("#admin-recipients-list");
+const adminWithdrawalsList = document.querySelector("#admin-withdrawals-list");
+const pendingWithdrawalCount = document.querySelector("#pending-withdrawal-count");
 const pendingMemberCount = document.querySelector("#pending-member-count");
 const approvedMemberCount = document.querySelector("#approved-member-count");
 const bannedMemberCount = document.querySelector("#banned-member-count");
@@ -82,6 +84,18 @@ const hatchEggButton = document.querySelector("#hatch-egg-button");
 const craftingRecipes = document.querySelector("#crafting-recipes");
 const craftingStatus = document.querySelector("#crafting-status");
 const homeDecorList = document.querySelector("#home-decor-list");
+const withdrawalPointsBalance = document.querySelector("#withdrawal-points-balance");
+const withdrawalCoinsBalance = document.querySelector("#withdrawal-coins-balance");
+const withdrawalSlipsBalance = document.querySelector("#withdrawal-slips-balance");
+const buyOneWithdrawalSlipButton = document.querySelector("#buy-one-withdrawal-slip");
+const buyTwoWithdrawalSlipsButton = document.querySelector("#buy-two-withdrawal-slips");
+const withdrawalRequestForm = document.querySelector("#withdrawal-request-form");
+const withdrawalAmountInput = document.querySelector("#withdrawal-amount");
+const withdrawalGcashNameInput = document.querySelector("#withdrawal-gcash-name");
+const withdrawalGcashNumberInput = document.querySelector("#withdrawal-gcash-number");
+const withdrawalSubmitButton = document.querySelector("#submit-withdrawal-request");
+const withdrawalStatus = document.querySelector("#withdrawal-status");
+const withdrawalHistoryList = document.querySelector("#withdrawal-history-list");
 
 for (const button of inventoryCategoryButtons) {
   button.addEventListener("click", () => {
@@ -114,6 +128,7 @@ let mode = "login";
 let supabase;
 let signedInUserId = null;
 let currentPointsBalance = 0;
+let currentReferralCoinBalance = 0;
 let fractionalPointsBalance = 0;
 let sessionRenderId = 0;
 let adminRequestInFlight = false;
@@ -143,6 +158,7 @@ const gameItemDefinitions = {
   decor_soft_bed: { category: "decor", glyph: "🛏️" },
   decor_plush_toy: { category: "decor", glyph: "🧸" },
   decor_star_lamp: { category: "decor", glyph: "💡" },
+  withdrawal_slip: { category: "withdrawal", glyph: "🎟️" },
 };
 
 const craftingRecipeDefinitions = [
@@ -174,6 +190,7 @@ const adminGrantableItems = [
   ["decor_soft_bed", "Soft Pet Bed"],
   ["decor_plush_toy", "Plush Toy"],
   ["decor_star_lamp", "Star Lamp"],
+  ["withdrawal_slip", "Withdrawal Slip"],
 ];
 
 renderCraftingRecipes();
@@ -219,6 +236,17 @@ function setAccountTab(tabName, focus = false) {
   if (focus) selectedTab.focus();
 }
 
+function openAccountTab(tabName, focus = false) {
+  setAccountTab(tabName, focus);
+  if (tabName === "withdrawal") {
+    void Promise.all([
+      refreshWithdrawalBalances(),
+      loadInventory(),
+      loadWithdrawalData(),
+    ]);
+  }
+}
+
 function setAdminSection(sectionName) {
   const selectedTab = adminSectionTabs.find((tab) => tab.dataset.adminSection === sectionName);
   if (!selectedTab) return;
@@ -250,6 +278,7 @@ function renderSignedOut() {
   authView.hidden = false;
   pendingView.hidden = true;
   accountView.hidden = true;
+  document.querySelector("#withdrawal-tab").hidden = false;
   adminTab.hidden = true;
   adminPanel.hidden = true;
   setMode("login");
@@ -311,11 +340,13 @@ async function renderSession(session) {
   }
 
   accountView.hidden = false;
+  document.querySelector("#withdrawal-tab").hidden = profile.role !== "user";
   document.querySelector("#page-title").textContent = "Welcome back!";
   pageSubtitle.textContent = "Sign in to visit your Mochipets home.";
   currentPointsBalance = Number(profile.points_balance);
   const referralCode = String(profile.referral_code ?? "").trim();
   const referralCoinCount = Number(profile.referral_coins ?? 0);
+  currentReferralCoinBalance = referralCoinCount;
   accountReferralCoins.textContent = referralCoinCount.toLocaleString();
   referralCoins.textContent = `${referralCoinCount.toLocaleString()} Referral Coin${referralCoinCount === 1 ? "" : "s"}`;
   const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
@@ -324,6 +355,7 @@ async function renderSession(session) {
   renderPointsBalance();
   showStatus(accountStatus, "Your pet adventure starts here.", "success");
   await Promise.all([loadPetShop(), loadInventory(), loadGameFeatures()]);
+  await loadWithdrawalData();
   await loadOwnedPets();
   if (renderId !== sessionRenderId) return;
   await refreshPetEarnings(session.user.id);
@@ -637,6 +669,7 @@ async function loadInventory() {
       inventoryStatus.textContent = `${inventoryItems.length} item type(s) in your bag.`;
     }
     renderInventory();
+    renderWithdrawalBalances();
     renderCraftingRecipes();
     return true;
   } catch (error) {
@@ -793,6 +826,111 @@ function renderCraftingRecipes() {
     card.append(icon, name, cost, button);
     craftingRecipes.append(card);
   }
+}
+
+function renderWithdrawalBalances() {
+  withdrawalPointsBalance.textContent = (currentPointsBalance + fractionalPointsBalance).toLocaleString(
+    undefined,
+    { minimumFractionDigits: 0, maximumFractionDigits: 8 },
+  );
+  withdrawalCoinsBalance.textContent = currentReferralCoinBalance.toLocaleString();
+  withdrawalSlipsBalance.textContent = String(
+    inventoryItems.find((item) => item.item_type === "withdrawal_slip")?.quantity ?? 0,
+  );
+}
+
+async function buyWithdrawalSlips(bundle, button) {
+  if (!supabase || !signedInUserId || button.disabled) return;
+  button.disabled = true;
+  showStatus(withdrawalStatus, `Buying ${bundle} withdrawal slip${bundle === 1 ? "" : "s"}…`);
+  try {
+    const result = await invokeAccountAdmin({
+      action: "buy_withdrawal_slips",
+      bundle,
+    });
+    const [balanceLoaded, inventoryLoaded] = await Promise.all([
+      refreshWithdrawalBalances(),
+      loadInventory(),
+    ]);
+    showStatus(
+      withdrawalStatus,
+      `Bought ${result.slips} withdrawal slip${result.slips === 1 ? "" : "s"} for ${bundle === 1 ? 3 : 5} Referral Coins.${balanceLoaded && inventoryLoaded ? "" : " Tap Withdraw again to refresh your balances."}`,
+      balanceLoaded && inventoryLoaded ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(withdrawalStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function refreshWithdrawalBalances() {
+  if (!supabase || !signedInUserId) return false;
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("points_balance, referral_coins")
+    .eq("id", signedInUserId)
+    .maybeSingle();
+  if (error) {
+    showStatus(withdrawalStatus, `Could not refresh withdrawal balances: ${error.message}`, "error");
+    return false;
+  }
+  if (!profile) {
+    showStatus(withdrawalStatus, "Your account balance could not be found.", "error");
+    return false;
+  }
+  currentPointsBalance = Number(profile.points_balance);
+  currentReferralCoinBalance = Number(profile.referral_coins);
+  accountReferralCoins.textContent = Number(profile.referral_coins).toLocaleString();
+  referralCoins.textContent = `${Number(profile.referral_coins).toLocaleString()} Referral Coin${Number(profile.referral_coins) === 1 ? "" : "s"}`;
+  renderPointsBalance();
+  renderWithdrawalBalances();
+  return true;
+}
+
+async function loadWithdrawalData() {
+  if (!supabase || !signedInUserId) return false;
+  try {
+    const result = await invokeAccountAdmin({ action: "withdrawal_list" });
+    renderWithdrawalHistory(result.requests ?? []);
+    return true;
+  } catch (error) {
+    showStatus(withdrawalStatus, error.message, "error");
+    return false;
+  }
+}
+
+function renderWithdrawalHistory(requests) {
+  withdrawalHistoryList.replaceChildren();
+  if (!requests.length) {
+    const emptyState = document.createElement("p");
+    emptyState.className = "pet-section-note";
+    emptyState.textContent = "No withdrawal requests yet.";
+    withdrawalHistoryList.append(emptyState);
+    return;
+  }
+  for (const request of requests) {
+    const card = document.createElement("article");
+    card.className = "withdrawal-request-card";
+    const amount = document.createElement("strong");
+    amount.textContent = formatPesos(request.amount_pesos);
+    const status = document.createElement("span");
+    status.className = `member-state member-state--${request.status}`;
+    status.textContent = request.status;
+    const details = document.createElement("p");
+    details.className = "member-meta";
+    details.textContent = `${request.gcash_name} · ${request.gcash_number} · ${new Date(request.created_at).toLocaleDateString()}`;
+    card.append(amount, status, details);
+    withdrawalHistoryList.append(card);
+  }
+}
+
+function formatPesos(amount) {
+  return Number(amount).toLocaleString("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    maximumFractionDigits: 0,
+  });
 }
 
 async function loadGameFeatures() {
@@ -1592,9 +1730,10 @@ async function loadMembers() {
   showStatus(adminStatus, "Loading member accounts…");
 
   try {
-    const [result, catalog] = await Promise.all([
+    const [result, catalog, withdrawals] = await Promise.all([
       invokeAccountAdmin({ action: "list" }),
       invokeAccountAdmin({ action: "catalog_list" }),
+      invokeAccountAdmin({ action: "withdrawal_admin_list" }),
     ]);
     pendingMembersList.replaceChildren();
     approvedMembersList.replaceChildren();
@@ -1617,9 +1756,13 @@ async function loadMembers() {
     renderAdminMemberList(approvedMembersList, approvedMembers, "No approved members yet.");
     renderAdminMemberList(bannedMembersList, bannedMembers, "No banned accounts.");
     renderAdminRecipientList(result.adminRecipients ?? []);
+    renderAdminWithdrawals(withdrawals.requests ?? []);
     pendingMemberCount.textContent = String(pendingMembers.length);
     approvedMemberCount.textContent = String(approvedMembers.length);
     bannedMemberCount.textContent = String(bannedMembers.length);
+    pendingWithdrawalCount.textContent = String(
+      withdrawals.requests.filter((request) => request.status === "pending").length,
+    );
     showStatus(adminStatus, `${result.members.length} member account(s) loaded.`, "success");
     return true;
   } catch (error) {
@@ -1656,6 +1799,101 @@ function renderAdminRecipientList(recipients) {
   }
   for (const recipient of recipients) {
     adminRecipientsList.append(createAdminRecipientCard(recipient));
+  }
+}
+
+function renderAdminWithdrawals(requests) {
+  adminWithdrawalsList.replaceChildren();
+  if (!requests.length) {
+    const emptyState = document.createElement("p");
+    emptyState.className = "pet-section-note";
+    emptyState.textContent = "No withdrawal requests yet.";
+    adminWithdrawalsList.append(emptyState);
+    return;
+  }
+
+  for (const request of requests) {
+    const card = document.createElement("article");
+    card.className = "withdrawal-request-card";
+
+    const heading = document.createElement("div");
+    heading.className = "withdrawal-request-heading";
+    const amount = document.createElement("strong");
+    amount.textContent = formatPesos(request.amount_pesos);
+    const status = document.createElement("span");
+    status.className = `member-state member-state--${request.status}`;
+    status.textContent = request.status;
+    heading.append(amount, status);
+
+    const details = document.createElement("p");
+    details.className = "withdrawal-request-details";
+    details.textContent = `${request.email} · ${request.gcash_name} · ${request.gcash_number}`;
+    const requirements = document.createElement("p");
+    requirements.className = "pet-section-note";
+    requirements.textContent = `${Number(request.amount_pesos).toLocaleString()} MochiPoints · ${Number(request.amount_pesos) / 500} withdrawal slip(s) · Requested ${new Date(request.created_at).toLocaleString()}`;
+    card.append(heading, details, requirements);
+
+    if (request.status === "pending") {
+      card.append(
+        createWithdrawalActionButton(request, "approve", "Approve & deduct"),
+        createWithdrawalActionButton(request, "reject", "Reject"),
+      );
+    } else if (request.status === "approved") {
+      const payoutNote = document.createElement("p");
+      payoutNote.className = "pet-section-note";
+      payoutNote.textContent = "Points and slips deducted. Send the GCash payment, then mark this request paid.";
+      card.append(payoutNote, createWithdrawalActionButton(request, "paid", "Mark paid"));
+    } else if (request.status === "paid" && request.paid_at) {
+      const paidDate = document.createElement("p");
+      paidDate.className = "pet-section-note";
+      paidDate.textContent = `Paid ${new Date(request.paid_at).toLocaleString()}.`;
+      card.append(paidDate);
+    }
+
+    adminWithdrawalsList.append(card);
+  }
+}
+
+function createWithdrawalActionButton(request, action, label) {
+  const button = document.createElement("button");
+  button.className = action === "reject" ? "member-action member-action--delete" : "member-action member-action--points";
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", () => void reviewWithdrawalRequest(request, action, button));
+  return button;
+}
+
+async function reviewWithdrawalRequest(request, action, button) {
+  const confirmation = action === "approve"
+    ? `Approve ${formatPesos(request.amount_pesos)} for ${request.email}? This deducts the points and withdrawal slips now.`
+    : action === "paid"
+      ? `Confirm that ${formatPesos(request.amount_pesos)} was sent to ${request.gcash_number}?`
+      : `Reject the ${formatPesos(request.amount_pesos)} request from ${request.email}? No points or slips will be deducted.`;
+  if (!window.confirm(confirmation)) return;
+
+  button.disabled = true;
+  showStatus(adminStatus, "Updating withdrawal request…");
+  try {
+    const result = await invokeAccountAdmin({
+      action: "review_withdrawal",
+      requestId: request.id,
+      reviewAction: action,
+    });
+    const refreshed = await loadMembers();
+    const statusText = result.status === "approved"
+      ? `Approved. ${Number(result.points).toLocaleString()} points and ${result.slips} slip(s) deducted.`
+      : result.status === "paid"
+        ? "Withdrawal marked as paid."
+        : "Withdrawal request rejected. No points or slips were deducted.";
+    showStatus(
+      adminStatus,
+      refreshed ? statusText : `${statusText} The request list did not refresh; tap refresh to check.`,
+      refreshed ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -1785,7 +2023,7 @@ async function updateMember(member, action, button) {
 setMode("login");
 
 for (const tab of accountTabs) {
-  tab.addEventListener("click", () => setAccountTab(tab.dataset.accountTab));
+  tab.addEventListener("click", () => openAccountTab(tab.dataset.accountTab));
   tab.addEventListener("keydown", (event) => {
     const visibleTabs = accountTabs.filter((candidate) => !candidate.hidden);
     const currentIndex = visibleTabs.indexOf(tab);
@@ -1799,7 +2037,7 @@ for (const tab of accountTabs) {
     else return;
 
     event.preventDefault();
-    setAccountTab(visibleTabs[nextIndex].dataset.accountTab, true);
+    openAccountTab(visibleTabs[nextIndex].dataset.accountTab, true);
   });
 }
 
@@ -1848,6 +2086,36 @@ if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
 loginTab.addEventListener("click", () => setMode("login"));
 registerTab.addEventListener("click", () => setMode("register"));
 refreshMembersButton.addEventListener("click", loadMembers);
+buyOneWithdrawalSlipButton.addEventListener("click", () => void buyWithdrawalSlips(1, buyOneWithdrawalSlipButton));
+buyTwoWithdrawalSlipsButton.addEventListener("click", () => void buyWithdrawalSlips(2, buyTwoWithdrawalSlipsButton));
+withdrawalRequestForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabase || !signedInUserId || withdrawalSubmitButton.disabled) return;
+
+  const amountPesos = Number(withdrawalAmountInput.value);
+  withdrawalSubmitButton.disabled = true;
+  showStatus(withdrawalStatus, "Submitting withdrawal request…");
+  try {
+    await invokeAccountAdmin({
+      action: "create_withdrawal_request",
+      amountPesos,
+      gcashName: withdrawalGcashNameInput.value.trim(),
+      gcashNumber: withdrawalGcashNumberInput.value.trim(),
+    });
+    withdrawalGcashNameInput.value = "";
+    withdrawalGcashNumberInput.value = "";
+    showStatus(
+      withdrawalStatus,
+      "Request submitted. MochiPoints and withdrawal slips will only be deducted if an admin approves it.",
+      "success",
+    );
+    await loadWithdrawalData();
+  } catch (error) {
+    showStatus(withdrawalStatus, error.message, "error");
+  } finally {
+    withdrawalSubmitButton.disabled = false;
+  }
+});
 proofUploadForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!supabase || !signedInUserId) return;
