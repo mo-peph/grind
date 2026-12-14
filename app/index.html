@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fff8f1" />
+    <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
+    <link rel="icon" type="image/svg+xml" href="/MoPe/favicon.svg" />
+    <title>Mochipets — Your cozy pet world</title>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <a class="brand" href="./" aria-label="Mochipets home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <path d="M20 33c-2.8-2.2-12-8-12-15.1a6.4 6.4 0 0 1 11.6-3.8.5.5 0 0 0 .8 0A6.4 6.4 0 0 1 32 17.9C32 25 22.8 30.8 20 33Z" fill="currentColor"/>
+              <circle cx="16" cy="21" r="1.2" fill="#fffaf5"/>
+              <circle cx="24" cy="21" r="1.2" fill="#fffaf5"/>
+              <path d="M18 25c1.2 1.2 2.8 1.2 4 0" stroke="#fffaf5" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">mochi<span>pets</span></span>
+        </a>
+        <span class="header-note"><span class="online-dot"></span> your cozy pet world</span>
+      </header>
+
+      <main class="auth-layout">
+        <section class="welcome-panel" aria-label="Welcome to Mochipets">
+          <div class="welcome-copy">
+            <p class="eyebrow"><span class="eyebrow-star">✦</span> A little world of pets</p>
+            <h1>Big cuddles.<br />Little adventures.</h1>
+            <p class="welcome-description">Meet your new favorite companions and make a home for every little Mochi.</p>
+            <div class="welcome-tags" aria-label="Mochipets features">
+              <span>♡ Collect</span>
+              <span>✿ Care</span>
+              <span>✦ Play</span>
+            </div>
+          </div>
+
+          <div class="pet-scene" aria-hidden="true">
+            <span class="scene-sparkle sparkle-one">✦</span>
+            <span class="scene-sparkle sparkle-two">✧</span>
+            <span class="scene-sparkle sparkle-three">✿</span>
+            <div class="pet-shadow"></div>
+            <svg class="mochi-cat" viewBox="0 0 270 250" fill="none">
+              <path d="m67 94 13-54c1-5 7-7 11-3l36 32 28 1 37-30c4-3 10-1 11 4l8 57c20 17 31 43 27 70-6 45-47 70-108 70S31 209 26 164c-3-28 12-54 41-70Z" fill="#F4BFA4"/>
+              <path d="m88 48 25 23-38 12 13-35Zm103 0-27 24 39 9-12-33Z" fill="#E99283"/>
+              <ellipse cx="135" cy="157" rx="77" ry="64" fill="#FFE5D3"/>
+              <ellipse cx="108" cy="146" rx="5" ry="7" fill="#503C3B"/>
+              <ellipse cx="162" cy="146" rx="5" ry="7" fill="#503C3B"/>
+              <path d="m129 160 6 5 6-5c0 8-3 11-6 11s-6-3-6-11Z" fill="#D87979"/>
+              <path d="M135 176c-5 7-13 8-19 2m19-2c5 7 13 8 19 2" stroke="#503C3B" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="88" cy="164" rx="12" ry="7" fill="#F2A9A1" opacity=".8"/>
+              <ellipse cx="182" cy="164" rx="12" ry="7" fill="#F2A9A1" opacity=".8"/>
+              <path d="M42 194c-4 17 3 28 17 28 13 0 18-10 15-24m139-4c4 17-3 28-17 28-13 0-18-10-15-24" fill="#F4BFA4"/>
+              <path d="M59 218c-2 8 3 13 11 13 7 0 11-4 11-11m109 0c0 7 4 11 11 11 8 0 13-5 11-13" stroke="#E99283" stroke-width="5" stroke-linecap="round"/>
+              <path d="M78 120c8-8 19-9 27-3m60 0c8-6 19-5 27 3" stroke="#E99283" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <span class="scene-heart heart-one">♥</span>
+            <span class="scene-heart heart-two">♥</span>
+          </div>
+          <p class="welcome-caption">Your next best friend is waiting.</p>
+        </section>
+
+        <section class="auth-panel" aria-labelledby="page-title">
+          <div class="auth-heading">
+            <div class="mobile-mark" aria-hidden="true">♡</div>
+            <p class="eyebrow auth-eyebrow">WELCOME, FRIEND</p>
+            <h2 id="page-title">Welcome back!</h2>
+            <p id="page-subtitle" class="auth-subtitle">Sign in to visit your Mochipets home.</p>
+          </div>
+
+          <div id="auth-view">
+            <div class="auth-tabs" role="tablist" aria-label="Account access">
+              <button id="login-tab" class="auth-tab is-active" type="button" role="tab" aria-selected="true">Sign in</button>
+              <button id="register-tab" class="auth-tab" type="button" role="tab" aria-selected="false">Create account</button>
+            </div>
+
+            <form id="auth-form">
+              <div id="email-field" class="form-field">
+                <label for="email">Email address</label>
+                <div class="input-wrap">
+                  <span class="input-icon" aria-hidden="true">✉</span>
+                  <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <div class="password-label-row">
+                  <label for="password">Password</label>
+                  <span id="password-help" class="password-help" hidden>At least 8 characters</span>
+                </div>
+                <div class="input-wrap">
+                  <span class="input-icon lock-icon" aria-hidden="true">●</span>
+                  <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required />
+                  <button id="toggle-password" class="toggle-password" type="button" aria-label="Show password">Show</button>
+                </div>
+              </div>
+
+              <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+              <button id="submit-button" class="primary-button" type="submit">
+                <span id="submit-label">Sign in</span><span class="button-arrow" aria-hidden="true">→</span>
+              </button>
+            </form>
+
+            <p class="auth-note"><span aria-hidden="true">♡</span> A happy little home for your Mochipets.</p>
+          </div>
+
+          <div id="account-view" class="account-view" hidden>
+            <nav class="account-tabs" id="account-tabs" role="tablist" aria-label="Account sections">
+              <button id="home-tab" class="account-tab" type="button" role="tab" aria-selected="true" aria-controls="home-panel" tabindex="0" data-account-tab="home">Home</button>
+              <button id="shop-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="shop-panel" tabindex="-1" data-account-tab="shop">Shop</button>
+              <button id="pets-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="pets-panel" tabindex="-1" data-account-tab="pets">My Pets</button>
+              <button id="inventory-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel" tabindex="-1" data-account-tab="inventory">Inventory</button>
+              <button id="activities-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="activities-panel" tabindex="-1" data-account-tab="activities">Activities</button>
+              <button id="admin-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-tab-panel" tabindex="-1" data-account-tab="admin" hidden>Admin</button>
+            </nav>
+            <div id="home-panel" class="account-tab-panel account-home-panel" role="tabpanel" aria-labelledby="home-tab">
+              <div class="account-avatar" aria-hidden="true">♡</div>
+              <p id="account-greeting" class="account-greeting">You’re home!</p>
+              <p class="signed-in-label">Signed in as</p>
+              <p id="account-email" class="account-email"></p>
+              <div class="points-balance" aria-label="MochiPoints balance">
+                <span>MochiPoints</span>
+                <strong id="account-points">0</strong>
+              </div>
+              <div class="referral-coins-balance" aria-label="Referral Coin balance">
+                <span>Referral Coins</span>
+                <strong id="account-referral-coins">0</strong>
+              </div>
+              <p class="pet-section-note">Decimal places include saved pet earnings. Only whole MochiPoints can be spent.</p>
+              <p id="account-status" class="status" role="status" aria-live="polite"></p>
+              <section class="referral-card" aria-labelledby="referral-title">
+                <div class="referral-heading">
+                  <h3 id="referral-title">Invite friends</h3>
+                  <span id="referral-coins" class="referral-coins">0 Referral Coins</span>
+                </div>
+                <p>When a referred friend is approved by an admin, you receive <strong>300 MochiPoints</strong> and <strong>1 Referral Coin</strong>.</p>
+                <div class="referral-link-row">
+                  <input id="referral-link" class="member-points-input" type="text" readonly aria-label="Referral invite link" />
+                  <button id="copy-referral-link" class="member-action member-action--points" type="button">Copy link</button>
+                </div>
+                <p id="referral-status" class="status" role="status" aria-live="polite"></p>
+              </section>
+            </div>
+            <div id="shop-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="shop-tab" hidden>
+              <section class="pet-section" aria-labelledby="pet-shop-title">
+                <h3 id="pet-shop-title">MochiPet Shop</h3>
+                <p id="pet-shop-status" class="status" role="status" aria-live="polite"></p>
+                <p class="pet-section-note">Buy pets with MochiPoints, then activate up to six to earn passively by rarity. Fractional earnings are saved while you are away.</p>
+                <div id="pet-shop-list" class="pet-grid"></div>
+              </section>
+            </div>
+            <div id="pets-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="pets-tab" hidden>
+              <section class="pet-section" aria-labelledby="owned-pets-title">
+                <h3 id="owned-pets-title">My Mochipets</h3>
+                <p id="active-pet-status" class="pet-section-note">Choose a pet to activate it or sell it back for half its current shop price.</p>
+                <p id="pet-earnings-status" class="pet-section-note" role="status" aria-live="polite">Activate pets to start passive MochiPoint earnings.</p>
+                <section class="owned-pet-group owned-pet-group--active" aria-labelledby="active-pets-title">
+                  <div class="owned-pet-group-heading">
+                    <h4 id="active-pets-title">Active pets</h4>
+                    <span id="active-pets-count" class="owned-pet-count">0/6</span>
+                  </div>
+                  <p id="active-pets-empty" class="pet-section-note">No active pets yet.</p>
+                  <div id="active-pets-list" class="pet-grid"></div>
+                </section>
+                <section class="owned-pet-group owned-pet-group--idle" aria-labelledby="idle-pets-title">
+                  <div class="owned-pet-group-heading">
+                    <h4 id="idle-pets-title">Idle pets</h4>
+                    <span id="idle-pets-count" class="owned-pet-count">0</span>
+                  </div>
+                  <p id="idle-pets-empty" class="pet-section-note">No idle pets.</p>
+                  <p class="pet-section-note">Merge two idle pets of the same species and rarity to evolve one to the next tier. Legendary pets are already at the highest tier.</p>
+                  <div id="idle-pets-list" class="pet-grid"></div>
+                </section>
+              </section>
+            </div>
+            <div id="inventory-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="inventory-tab" hidden>
+              <section class="pet-section" aria-labelledby="inventory-title">
+                <div class="inventory-heading">
+                  <div>
+                    <h3 id="inventory-title">My bag</h3>
+                    <p id="inventory-status" class="pet-section-note" role="status" aria-live="polite">Loading inventory…</p>
+                  </div>
+                  <span id="inventory-item-count" class="inventory-item-count">0 items</span>
+                </div>
+                <div class="inventory-layout">
+                  <nav class="inventory-categories" aria-label="Inventory categories">
+                    <button class="inventory-category is-active" type="button" aria-pressed="true" data-inventory-category="all">All items</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="boxes">Boxes</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="materials">Materials</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="care">Care</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="decor">Decor</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="eggs">Eggs</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="incubators">Incubators</button>
+                  </nav>
+                  <div id="inventory-list" class="inventory-grid" aria-label="Inventory items"></div>
+                </div>
+                <section id="inventory-details" class="inventory-details" aria-live="polite" aria-label="Selected item details">
+                  <div class="inventory-details-copy">
+                    <p class="inventory-details-eyebrow">ITEM DETAILS</p>
+                    <h4 id="inventory-selected-name">Select an item</h4>
+                    <p id="inventory-selected-description">Choose an item from your bag to see its details.</p>
+                  </div>
+                  <div class="inventory-item-options">
+                    <label id="care-pet-option" hidden>Care for
+                      <select id="care-pet-target" class="member-points-input" aria-label="Pet to care for"></select>
+                    </label>
+                    <label id="incubator-option" hidden>Incubator
+                      <select id="incubator-choice" class="member-points-input" aria-label="Incubator to use">
+                        <option value="basic_incubator">Basic — 48 hours</option>
+                        <option value="cozy_incubator">Cozy — 24 hours</option>
+                        <option value="advanced_incubator">Advanced — 12 hours</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="inventory-actions">
+                    <button id="inventory-use" class="inventory-action inventory-action--use" type="button" disabled hidden>Use</button>
+                    <button id="inventory-delete" class="inventory-action inventory-action--delete" type="button" disabled>Delete</button>
+                  </div>
+                </section>
+              </section>
+            </div>
+            <div id="activities-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="activities-tab" hidden>
+              <section class="pet-section" aria-label="Mochipets activities">
+                <div class="gameplay-grid">
+                  <section class="gameplay-card" aria-labelledby="expedition-title">
+                    <h3 id="expedition-title">Pet Expeditions</h3>
+                    <p class="pet-section-note">Send one idle Mochipet exploring for four hours. Every trip brings back an egg shell and crafting materials; Moon Crystals are rare finds.</p>
+                    <label class="gameplay-field">Choose an idle pet
+                      <select id="expedition-pet-select" class="member-points-input"></select>
+                    </label>
+                    <button id="expedition-action" class="inventory-action inventory-action--use" type="button">Start 4-hour expedition</button>
+                    <p id="expedition-status" class="pet-section-note" role="status" aria-live="polite"></p>
+                  </section>
+                  <section class="gameplay-card" aria-labelledby="incubation-title">
+                    <h3 id="incubation-title">Egg Incubator</h3>
+                    <p class="pet-section-note">Craft an egg from three egg shells, then select the egg and an incubator in your Inventory. A random Common pet hatches when the timer ends.</p>
+                    <p id="incubation-status" class="pet-section-note" role="status" aria-live="polite">No egg is incubating.</p>
+                    <button id="hatch-egg-button" class="inventory-action inventory-action--use" type="button" hidden>Hatch Common pet</button>
+                  </section>
+                  <section class="gameplay-card gameplay-card--wide" aria-labelledby="crafting-title">
+                    <h3 id="crafting-title">Crafting Bench</h3>
+                    <p class="pet-section-note">Use expedition finds to make care items, home decor, eggs, and incubators. Crafted items appear in your Inventory.</p>
+                    <div id="crafting-recipes" class="crafting-recipes"></div>
+                    <p id="crafting-status" class="pet-section-note" role="status" aria-live="polite"></p>
+                  </section>
+                  <section class="gameplay-card gameplay-card--wide" aria-labelledby="home-decor-title">
+                    <h3 id="home-decor-title">Mochipets Home</h3>
+                    <p class="pet-section-note">Equip crafted decor from your Inventory. Each slot can hold one decoration; replacing decor returns the old one to your bag.</p>
+                    <div id="home-decor-list" class="home-decor-list"></div>
+                  </section>
+                </div>
+              </section>
+            </div>
+            <div id="admin-tab-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="admin-tab" hidden>
+              <section id="admin-panel" class="admin-panel" aria-labelledby="admin-title" hidden>
+                <div class="admin-heading">
+                  <div>
+                    <p class="eyebrow admin-eyebrow">MOCHIPETS TEAM</p>
+                    <h3 id="admin-title">Admin tools</h3>
+                  </div>
+                  <button id="refresh-members" class="refresh-button" type="button" aria-label="Refresh members">↻</button>
+                </div>
+                <p id="admin-status" class="status" role="status" aria-live="polite"></p>
+                <nav class="admin-section-tabs" role="tablist" aria-label="Admin tools">
+                  <button class="admin-section-tab is-active" id="admin-approvals-tab" type="button" role="tab" aria-selected="true" aria-controls="admin-approvals-panel" data-admin-section="approvals">Approvals <span id="pending-member-count" class="admin-section-count">0</span></button>
+                  <button class="admin-section-tab" id="admin-members-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-members-panel" data-admin-section="members">Members <span id="approved-member-count" class="admin-section-count">0</span></button>
+                  <button class="admin-section-tab" id="admin-banned-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-banned-panel" data-admin-section="banned">Banned <span id="banned-member-count" class="admin-section-count">0</span></button>
+                  <button class="admin-section-tab" id="admin-shop-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-shop-panel" data-admin-section="shop">Shop &amp; Items</button>
+                  <button class="admin-section-tab" id="admin-points-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-points-panel" data-admin-section="points">Points</button>
+                </nav>
+                <section id="admin-approvals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-approvals-tab">
+                  <p class="pet-section-note">Review accounts waiting for approval.</p>
+                  <div id="pending-members-list" class="members-list"></div>
+                </section>
+                <section id="admin-members-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-members-tab" hidden>
+                  <p class="pet-section-note">Manage approved accounts, send items, and update member balances.</p>
+                  <div id="approved-members-list" class="members-list"></div>
+                  <section class="admin-admin-recipients" aria-labelledby="admin-recipients-title">
+                    <h4 id="admin-recipients-title">Administrator accounts</h4>
+                    <p class="pet-section-note">Send items to approved administrators, including your own account.</p>
+                    <div id="admin-recipients-list" class="members-list"></div>
+                  </section>
+                </section>
+                <section id="admin-banned-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-banned-tab" hidden>
+                  <p class="pet-section-note">Banned accounts cannot sign in. You can unban and approve an account here.</p>
+                  <div id="banned-members-list" class="members-list"></div>
+                </section>
+                <section id="admin-shop-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-shop-tab" hidden>
+                  <section class="admin-pet-inventory" aria-labelledby="pet-inventory-title">
+                    <h4 id="pet-inventory-title">Pet shop inventory</h4>
+                    <form id="pet-create-form" class="pet-admin-form">
+                      <input id="pet-create-name" name="name" class="member-points-input" type="text" maxlength="80" placeholder="Pet name" aria-label="New pet name" required />
+                      <textarea id="pet-create-description" name="description" class="member-points-input pet-description-input" maxlength="300" placeholder="Short description (optional)" aria-label="New pet description"></textarea>
+                      <select id="pet-create-image" name="image_key" class="member-points-input" aria-label="Pet picture">
+                        <option value="cat">Mochi cat</option>
+                        <option value="puppy">Mochi puppy</option>
+                        <option value="bunny">Mochi bunny</option>
+                        <option value="fox">Mochi fox</option>
+                        <option value="bear">Mochi bear</option>
+                        <option value="dragon">Mochi dragon</option>
+                      </select>
+                      <select id="pet-create-rarity" name="rarity" class="member-points-input" aria-label="Pet rarity and earning rate">
+                        <option value="common">Common — 0.00003 points/hour</option>
+                        <option value="uncommon">Uncommon — 0.00006 points/hour</option>
+                        <option value="rare">Rare — 0.00009 points/hour</option>
+                        <option value="epic">Epic — 0.00015 points/hour</option>
+                        <option value="legendary">Legendary — 0.00030 points/hour</option>
+                      </select>
+                      <input id="pet-create-price" name="price_points" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Price in points" aria-label="Pet price in points" required />
+                      <input id="pet-create-stock" name="stock" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Starting stock" aria-label="Pet starting stock" required />
+                      <label class="pet-active-toggle"><input id="pet-create-active" name="is_active" type="checkbox" checked /> Show in shop</label>
+                      <button id="pet-create-button" class="member-action member-action--points" type="submit">Add pet</button>
+                    </form>
+                    <div id="admin-pet-list" class="admin-pet-list"></div>
+                  </section>
+                </section>
+                <section id="admin-points-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-points-tab" hidden>
+                  <section class="admin-self-points" aria-labelledby="admin-self-points-title">
+                    <h4 id="admin-self-points-title">Add points to my account</h4>
+                    <form id="self-points-form" class="member-points-form">
+                      <input id="self-points-amount" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Points to add" aria-label="Points to add to my account" required />
+                      <input id="self-points-note" class="member-points-input member-points-note" type="text" maxlength="240" placeholder="Payment note (optional)" aria-label="Payment note for my account" />
+                      <button id="self-points-button" class="member-action member-action--points" type="submit">Add to my balance</button>
+                    </form>
+                  </section>
+                  <p class="pet-section-note">To adjust a member's balance, open Members and use the controls on their account card.</p>
+                </section>
+              </section>
+            </div>
+            <button id="signout-button" class="secondary-button" type="button">Sign out</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="page-footer">
+        <span>Made with <span class="footer-heart">♥</span> for pet lovers</span>
+        <span>© Mochipets</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
