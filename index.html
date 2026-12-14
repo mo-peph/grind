@@ -7,8 +7,8 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-CO77NhKC.js"></script>
-    <link rel="stylesheet" crossorigin href="/grind/assets/index-wt4wsPJ9.css">
+    <script type="module" crossorigin src="/grind/assets/index-DBrUrWes.js"></script>
+    <link rel="stylesheet" crossorigin href="/grind/assets/index-BKV2IQ0I.css">
   </head>
   <body>
     <div class="page">
@@ -108,6 +108,23 @@
 
             <p class="auth-note"><span aria-hidden="true">♡</span> A happy little home for your Mochipets.</p>
           </div>
+
+          <section id="pending-view" class="pending-view" aria-labelledby="pending-title" hidden>
+            <div class="pending-card">
+              <div class="account-avatar" aria-hidden="true">♡</div>
+              <h3 id="pending-title">Your account is awaiting approval</h3>
+              <p id="pending-email" class="account-email"></p>
+              <p class="pet-section-note">An admin needs to approve your account before you can enter. You can optionally attach proof of payment for the admin to review.</p>
+              <form id="proof-upload-form" class="proof-upload-form">
+                <label for="proof-file">Payment proof (optional)</label>
+                <input id="proof-file" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                <p class="pet-section-note">JPG, PNG, WebP, or PDF. Maximum file size: 5 MB.</p>
+                <p id="proof-upload-status" class="status" role="status" aria-live="polite"></p>
+                <button id="proof-upload-button" class="primary-button" type="submit">Upload proof</button>
+              </form>
+              <button id="pending-signout-button" class="secondary-button" type="button">Sign out</button>
+            </div>
+          </section>
 
           <div id="account-view" class="account-view" hidden>
             <nav class="account-tabs" id="account-tabs" role="tablist" aria-label="Account sections">
