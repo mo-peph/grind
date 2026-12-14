@@ -585,6 +585,10 @@ button:disabled {
   background: #fff8f4;
 }
 
+.account-tabs-hint {
+  display: none;
+}
+
 .account-tab {
   flex: 1;
   min-width: 0;
@@ -1870,6 +1874,19 @@ button:disabled {
     scroll-snap-type: x proximity;
     scrollbar-width: thin;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .account-tabs {
+    margin-bottom: 4px;
+  }
+
+  .account-tabs-hint {
+    display: block;
+    margin: 0 6px 16px;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-align: right;
   }
 
   .account-tab {
