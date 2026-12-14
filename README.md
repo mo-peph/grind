@@ -29,7 +29,7 @@ Dashboard-only setup:
    ```
 
    Confirm that the query reports `UPDATE 1`. Only run this for an account you control.
-4. Open **Edge Functions → Deploy new function → Via Editor**. Name it `account-admin`, replace the starter code with the full contents of `supabase/functions/account-admin/index.ts` from this repository, then deploy.
+4. Open **Edge Functions → Deploy new function → Via Editor**. Name it `account-admin`, replace the starter code with the full contents of `supabase/functions/account-admin/index.ts` from this repository, then deploy. Redeploy this function whenever the Pages site origin changes so its CORS allowlist stays current.
 5. In that function's settings, turn **Verify JWT** off. The function verifies administrator sessions itself; login must also be callable before a session exists. Do not expose or paste the service-role key; Supabase provides it to Edge Functions automatically.
 
 The migration intentionally does not hard-code an admin email. Keep email confirmation enabled if you need email ownership verification; disabling it lets users register without a confirmation email, but does not verify that they control the address.
