@@ -1762,10 +1762,16 @@ async function updateMember(member, action, button) {
   button.disabled = true;
   showStatus(adminStatus, "Updating account…");
   try {
-    await invokeAccountAdmin({ action, userId: member.id });
+    const result = await invokeAccountAdmin({ action, userId: member.id });
     showStatus(
       adminStatus,
-      action === "delete" ? "Account permanently deleted." : "Account updated.",
+      action === "delete"
+        ? "Account permanently deleted."
+        : action === "approve"
+          ? result.approvalBonus?.awarded
+            ? `Account approved. ${Number(result.approvalBonus.amount).toLocaleString()} MochiPoints awarded.`
+            : "Account approved. The approval bonus was already awarded."
+          : "Account updated.",
       "success",
     );
     await loadMembers();

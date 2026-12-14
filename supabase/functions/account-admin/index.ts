@@ -814,6 +814,20 @@ Deno.serve(async (request) => {
     }
 
     if (action === "approve") {
+      const { data: approvalBonus, error: approvalBonusError } = await adminClient.rpc(
+        "admin_award_approval_bonus",
+        {
+          p_user_id: userId,
+          p_admin_id: authorization.adminId,
+        },
+      );
+      if (approvalBonusError) {
+        console.error("Approval bonus failed", approvalBonusError.code);
+        return respond(500, {
+          error: "Account approved, but its MochiPoints bonus could not be completed.",
+        }, origin);
+      }
+
       const { error: referralError } = await adminClient.rpc("process_referral_reward", {
         p_referred_id: userId,
         p_admin_id: authorization.adminId,
@@ -824,6 +838,10 @@ Deno.serve(async (request) => {
           error: "Account approved, but its referral reward could not be completed.",
         }, origin);
       }
+      return respond(200, {
+        success: "Account approved.",
+        approvalBonus,
+      }, origin);
     }
 
     return respond(200, { success: action === "ban" ? "Account banned." : "Account approved." }, origin);
