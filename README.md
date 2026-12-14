@@ -1,0 +1,55 @@
+# Mochipets
+
+Mochipets is a responsive pet-world sign-in and registration app using Supabase Auth.
+
+## Run locally
+
+1. Install Node.js 20.19+ or 22.12+.
+2. Copy `.env.example` to `.env`.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project's API settings. Use only the publishable/anon key in this browser app; never put a service-role key here. Restart the dev server after changing `.env`.
+4. In Supabase, enable Email authentication and allow `https://mochi-pets.github.io/MoPe/` and `http://localhost:5173/MoPe/` as redirect URLs. Set the Site URL to the deployed URL. If you don't want email confirmation, turn off **Confirm email** under **Authentication → Sign In / Providers → Email**.
+5. Run `npm install`, then `npm run dev`. Open the URL Vite prints with the `/MoPe/` base path.
+
+With **Confirm email** disabled, new users are signed in immediately; with it enabled, they'll need to confirm via email before signing in.
+
+## Admin approvals and account management
+
+The Supabase migration creates or upgrades a private profile/status table, preserving older username/nickname profile rows if present. New registrations begin as `pending`; sign-in uses Supabase Auth and the app checks the profile status before showing the account. Only an approved `admin` can list accounts, approve pending accounts, ban/unban, add MochiPoints, and permanently delete regular member accounts through the `account-admin` Edge Function. Admins can grant items to approved members and administrators, including their own account, but cannot approve, ban, add points to, or delete another administrator account.
+
+Dashboard-only setup:
+
+1. Register the intended first admin account on Mochipets first. If email confirmation is on, confirm that account.
+2. In **SQL Editor**, paste and run the complete file `supabase/migrations/20261213183000_admin_approval.sql`. It creates pending profiles for existing accounts and automatically creates one for each new registration.
+3. In SQL Editor, promote the first admin by replacing the example email with the exact email registered in step 1:
+
+   ```sql
+   update public.profiles
+   set role = 'admin', status = 'approved'
+   where lower(email) = lower('your-admin-email@example.com');
+   ```
+
+   Confirm that the query reports `UPDATE 1`. Only run this for an account you control.
+4. Open **Edge Functions → Deploy new function → Via Editor**. Name it `account-admin`, replace the starter code with the full contents of `supabase/functions/account-admin/index.ts` from this repository, then deploy.
+5. In that function's settings, turn **Verify JWT** off. The function verifies administrator sessions itself; login must also be callable before a session exists. Do not expose or paste the service-role key; Supabase provides it to Edge Functions automatically.
+
+The migration intentionally does not hard-code an admin email. Keep email confirmation enabled if you need email ownership verification; disabling it lets users register without a confirmation email, but does not verify that they control the address.
+
+Admins can send existing inventory items to approved members and administrators from the Members tab. Item grants accept quantities from 1 to 100 and are added to the recipient's existing stack.
+
+## MochiPoints
+
+After the admin-approval migration, run these SQL files in order: `supabase/migrations/20261213211500_member_points.sql`, then `supabase/migrations/20261213212600_allow_admin_self_points.sql`. Members can see their balance. Admins can add a positive whole number of points to members or their own account after verifying payment and optionally record a note; the app does not process payments. Redeploy `account-admin` from this repository so its points action is available.
+
+## MochiPet shop
+
+After both MochiPoints migrations, run `supabase/migrations/20261213214500_pet_shop.sql`, then `supabase/migrations/20261213220800_pet_earning_and_active_slots.sql`, `supabase/migrations/20261213234600_show_fractional_pet_earnings.sql`, `supabase/migrations/20261214032000_pet_resale.sql`, `supabase/migrations/20261214035500_more_pet_species.sql`, `supabase/migrations/20261214080000_pet_merging.sql`, `supabase/migrations/20261214090000_referral_system.sql`, `supabase/migrations/20261214100000_inventory_item_delete.sql`, `supabase/migrations/20261214112000_game_items_and_incubation.sql`, `supabase/migrations/20261214123000_admin_item_grants.sql`, and `supabase/migrations/20261214124000_admin_item_grants_to_admins.sql` in order in the Supabase SQL Editor. Then redeploy `account-admin` from this repository. Admins set each pet's price, stock, rarity, and shop visibility in the app and can choose from cat, puppy, bunny, fox, bear, and dragon artwork. Rarity and its earning rate are recorded when a pet is purchased; changing the catalog affects future purchases only. Members can own duplicate pets and choose up to six active pets; the rest are idle. Two idle pets of the same species and rarity can be merged into one pet of the next rarity; saved fractional earnings from both pets are retained, and Legendary is the highest tier. Members can share automatic referral invite links. When an invited account is approved by an admin, the inviter receives 300 MochiPoints and 1 Referral Coin, and the referred account receives one Referred Gift Box in Inventory. Using that box grants one random Common pet. Inventory items are displayed in a categorized bag; members can use supported boxes and delete one item at a time. Members can sell any owned pet whose catalog entry still exists, even if hidden from the shop, for half its current catalog price; fractional proceeds are retained and sold pets return to shop stock. Active pets earn passively while users are away, with fractional earnings retained and MochiPoints credited when the app checks in. The account balance displays fractional earnings, but only whole MochiPoints can be spent. Level does not affect earnings. Rates per active pet are Common 0.00003, Uncommon 0.00006, Rare 0.00009, Epic 0.00015, and Legendary 0.00030 MochiPoints per hour.
+
+## Game items, expeditions, and eggs
+
+After applying the item-system migration listed above, redeploy the `account-admin` Edge Function from `supabase/functions/account-admin/index.ts`. Use the **Activities** tab for expeditions, incubation, crafting, and home decor; **Inventory** is reserved for viewing and using collected items. Idle pets can go on one four-hour expedition at a time, returning with one egg shell and other crafting materials; Moon Crystals are rare, and a pet's affection improves the chance of finding them. Craft three egg shells into a Common Egg. Craft an incubator and use it with an egg to hatch a random active Common pet after 48 hours (Basic), 24 hours (Cozy), or 12 hours (Advanced). The egg and incubator are consumed when incubation starts; only one egg can incubate at a time. Mochi Treats add 5 affection and Grooming Brushes add 10, up to 100. Crafted beds, toys, and lamps equip to separate home slots; replacing a decoration returns the old one to Inventory.
+
+## GitHub Pages deployment
+
+GitHub Pages serves the root of `main`. The `Deploy Mochipets` workflow builds the app from `app/` on every push to `main`, then commits the generated `index.html` and assets to the branch for Pages to publish. The production Supabase URL and publishable/anon key are in `.env.production`; these values are public and included in the browser app. Never put a service-role/secret key in a Vite environment file.
+
+MochiPoints are manually credited by an administrator; automatic top-ups and payment processing are not included.
