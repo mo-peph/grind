@@ -7,6 +7,7 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const allowedOrigins = new Set([
   "https://mochi-pets.github.io",
   "https://mope-ph.github.io",
+  "https://mopets-ph.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:4173",
