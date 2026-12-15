@@ -80,6 +80,8 @@ const inventoryUseButton = document.querySelector("#inventory-use");
 const inventoryDeleteButton = document.querySelector("#inventory-delete");
 const carePetOption = document.querySelector("#care-pet-option");
 const carePetTarget = document.querySelector("#care-pet-target");
+const boostPetOption = document.querySelector("#boost-pet-option");
+const boostPetTarget = document.querySelector("#boost-pet-target");
 const incubatorOption = document.querySelector("#incubator-option");
 const incubatorChoice = document.querySelector("#incubator-choice");
 const expeditionPetSelect = document.querySelector("#expedition-pet-select");
@@ -167,6 +169,13 @@ const gameItemDefinitions = {
   decor_plush_toy: { category: "decor", glyph: "🧸" },
   decor_star_lamp: { category: "decor", glyph: "💡" },
   withdrawal_slip: { category: "withdrawal", glyph: "🎟️" },
+  syringe_sss: { category: "special", glyph: "💉" },
+  syringe_s: { category: "special", glyph: "💉" },
+  syringe_a: { category: "special", glyph: "💉" },
+  syringe_b: { category: "special", glyph: "💉" },
+  syringe_c: { category: "special", glyph: "💉" },
+  syringe_d: { category: "special", glyph: "💉" },
+  mochi_bun: { category: "special", glyph: "🥮" },
 };
 
 const craftingRecipeDefinitions = [
@@ -199,6 +208,13 @@ const adminGrantableItems = [
   ["decor_plush_toy", "Plush Toy"],
   ["decor_star_lamp", "Star Lamp"],
   ["withdrawal_slip", "Withdrawal Slip"],
+  ["syringe_sss", "Syringe (SSS)"],
+  ["syringe_s", "Syringe (S)"],
+  ["syringe_a", "Syringe (A)"],
+  ["syringe_b", "Syringe (B)"],
+  ["syringe_c", "Syringe (C)"],
+  ["syringe_d", "Syringe (D)"],
+  ["mochi_bun", "Mochi Bun"],
 ];
 
 for (const [itemType, itemName] of adminGrantableItems) {
@@ -551,6 +567,12 @@ function createOwnedPetCard(ownedPet, mergePartner = null) {
   const description = document.createElement("p");
   description.className = "pet-card-description";
   description.textContent = `${isExploring ? "Exploring" : ownedPet.is_active ? "Active" : "Idle"} · ${formatPetRate(ownedPet.points_per_hour)} points/hour · Affection ${ownedPet.affection ?? 0}/100`;
+  if (ownedPet.earnings_boost_until && new Date(ownedPet.earnings_boost_until) > new Date()) {
+    const boostStatus = document.createElement("p");
+    boostStatus.className = "pet-card-description";
+    boostStatus.textContent = `2× earnings until ${new Date(ownedPet.earnings_boost_until).toLocaleTimeString()}`;
+    card.append(boostStatus);
+  }
 
   const activateButton = document.createElement("button");
   activateButton.className = ownedPet.is_active
@@ -707,7 +729,7 @@ async function loadOwnedPets() {
   try {
     const { data: ownedPets, error } = await supabase
       .from("owned_pets")
-      .select("id, is_active, purchased_at, rarity, points_per_hour, affection, pet_catalog(name, description, image_key, price_points)")
+      .select("id, is_active, purchased_at, rarity, points_per_hour, earnings_boost_until, affection, pet_catalog(name, description, image_key, price_points)")
       .eq("profile_id", signedInUserId)
       .order("purchased_at", { ascending: false });
     if (error) throw error;
@@ -753,6 +775,7 @@ async function loadOwnedPets() {
       if (card) idlePetsList.append(card);
     }
     renderGameActivitySelectors();
+    renderInventory();
     return true;
   } catch (error) {
     activePetStatus.textContent = `Could not load your Mochipets: ${error.message}`;
@@ -855,15 +878,26 @@ function renderInventory() {
 
   const selectedItem = visibleItems.find((item) => item.item_type === selectedInventoryItemType);
   inventorySelectedName.textContent = selectedItem?.name ?? "Select an item";
-  inventorySelectedDescription.textContent = selectedItem?.description
-    ?? "Choose an item from your bag to see its details.";
+  inventorySelectedDescription.textContent = itemDescriptionForInventoryItem(selectedItem);
   const itemType = selectedItem?.item_type;
   const isCareItem = itemType === "mochi_treat" || itemType === "grooming_brush";
   const isDecorItem = itemType?.startsWith("decor_") ?? false;
   const isEgg = itemType === "common_egg";
-  const isUsable = itemType === "referred_common_gift_box" || isCareItem || isDecorItem || isEgg;
+  const syringeRarities = {
+    syringe_sss: "Godly",
+    syringe_s: "Mythical",
+    syringe_a: "Epic",
+    syringe_b: "Rare",
+    syringe_c: "Uncommon",
+    syringe_d: "Common",
+  };
+  const isSyringe = Object.hasOwn(syringeRarities, itemType);
+  const isMochiBun = itemType === "mochi_bun";
+  const isUsable = itemType === "referred_common_gift_box" || isCareItem || isDecorItem ||
+    isEgg || isSyringe || isMochiBun;
   carePetOption.hidden = !isCareItem;
   incubatorOption.hidden = !isEgg;
+  boostPetOption.hidden = !isMochiBun;
   inventoryUseButton.hidden = !isUsable;
   if (isEgg) {
     const availableIncubators = inventoryItems.filter((item) =>
@@ -882,18 +916,25 @@ function renderInventory() {
     if (selectedIncubator) incubatorChoice.value = selectedIncubator.item_type;
   }
   populateCarePetOptions();
+  populateBoostPetOptions();
   inventoryUseButton.textContent = isEgg
     ? "Start incubation"
-    : isCareItem
-      ? "Care for pet"
-      : isDecorItem
-        ? "Equip at home"
-        : "Use";
+    : isSyringe
+      ? `Hatch ${syringeRarities[itemType]} pet`
+      : isMochiBun
+        ? "Double earnings for 20 minutes"
+        : isCareItem
+          ? "Care for pet"
+          : isDecorItem
+            ? "Equip at home"
+            : "Use";
   inventoryUseButton.disabled =
     !selectedItem ||
     (isEgg && !inventoryItems.some((item) =>
       ["basic_incubator", "cozy_incubator", "advanced_incubator"].includes(item.item_type)
     )) ||
+    (isSyringe && !inventoryItems.some((item) => item.item_type === "common_egg")) ||
+    (isMochiBun && !ownedPetCache.some((pet) => pet.is_active)) ||
     (isCareItem && !ownedPetCache.some((pet) => Number(pet.affection ?? 0) < 100));
   inventoryDeleteButton.disabled = !selectedItem;
   for (const button of inventoryCategoryButtons) {
@@ -901,6 +942,14 @@ function renderInventory() {
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   }
+}
+
+function itemDescriptionForInventoryItem(item) {
+  if (!item) return "Choose an item from your bag to see its details.";
+  if (item.item_type === "common_egg") {
+    return "Use an incubator to hatch a random Common pet over time, or use a Syringe to hatch one instantly at its tier.";
+  }
+  return item.description;
 }
 
 function populateCarePetOptions() {
@@ -915,6 +964,20 @@ function populateCarePetOptions() {
   }
   if (pets.some((pet) => pet.id === previousPetId)) carePetTarget.value = previousPetId;
   carePetTarget.disabled = pets.length === 0;
+}
+
+function populateBoostPetOptions() {
+  const previousPetId = boostPetTarget.value;
+  const pets = ownedPetCache.filter((pet) => pet.is_active);
+  boostPetTarget.replaceChildren();
+  for (const pet of pets) {
+    const option = document.createElement("option");
+    option.value = pet.id;
+    option.textContent = `${pet.pet_catalog?.name ?? "Mochipet"} (${getRarityLabel(pet.rarity)})`;
+    boostPetTarget.append(option);
+  }
+  if (pets.some((pet) => pet.id === previousPetId)) boostPetTarget.value = previousPetId;
+  boostPetTarget.disabled = pets.length === 0;
 }
 
 function renderCraftingRecipes() {
@@ -1305,10 +1368,84 @@ async function useSelectedInventoryItem() {
     await useReferredGiftBox();
   } else if (item.item_type === "common_egg") {
     await startEggIncubation();
+  } else if (item.item_type.startsWith("syringe_")) {
+    await hatchEggWithSyringe(item);
+  } else if (item.item_type === "mochi_bun") {
+    await useMochiBun();
   } else if (item.item_type === "mochi_treat" || item.item_type === "grooming_brush") {
     await careForPet(item);
   } else if (item.item_type.startsWith("decor_")) {
     await equipDecor(item);
+  }
+}
+
+async function hatchEggWithSyringe(item) {
+  const rarityNames = {
+    syringe_sss: "Godly",
+    syringe_s: "Mythical",
+    syringe_a: "Epic",
+    syringe_b: "Rare",
+    syringe_c: "Uncommon",
+    syringe_d: "Common",
+  };
+  const rarity = rarityNames[item.item_type];
+  const confirmation = rarity
+    ? `Use one ${item.name} and one Common Egg to hatch a random ${rarity} pet now?`
+    : "";
+  if (!rarity || !window.confirm(confirmation)) {
+    return;
+  }
+
+  inventoryUseButton.disabled = true;
+  inventoryStatus.textContent = `Hatching a random ${rarity} pet…`;
+  try {
+    const result = await invokeAccountAdmin({
+      action: "hatch_with_syringe",
+      syringeType: item.item_type,
+    });
+    const [inventoryLoaded, petsLoaded] = await Promise.all([
+      loadInventory(),
+      loadOwnedPets(),
+    ]);
+    await refreshPetEarnings();
+    inventoryStatus.textContent = inventoryLoaded && petsLoaded
+      ? `Your egg hatched into a ${getRarityLabel(result.rarity)} ${result.petName}!`
+      : `${result.petName} hatched, but some details did not refresh. Reload to check your pet and inventory.`;
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    renderInventory();
+  } finally {
+    inventoryUseButton.disabled = false;
+    renderInventory();
+  }
+}
+
+async function useMochiBun() {
+  const ownedPetId = boostPetTarget.value;
+  const pet = ownedPetCache.find((entry) => entry.id === ownedPetId && entry.is_active);
+  if (!pet) return;
+  const petName = pet.pet_catalog?.name ?? "your active pet";
+  const confirmation =
+    `Use one Mochi Bun on ${petName}? Its earnings will be doubled for 20 minutes.`;
+  if (!window.confirm(confirmation)) {
+    return;
+  }
+
+  inventoryUseButton.disabled = true;
+  inventoryStatus.textContent = `Using Mochi Bun on ${petName}…`;
+  try {
+    const result = await invokeAccountAdmin({
+      action: "use_mochi_bun",
+      ownedPetId,
+    });
+    await Promise.all([loadInventory(), loadOwnedPets(), refreshPetEarnings()]);
+    inventoryStatus.textContent = `${result.petName} earns 2× MochiPoints until ${new Date(result.boostUntil).toLocaleTimeString()}.`;
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+    renderInventory();
+  } finally {
+    inventoryUseButton.disabled = false;
+    renderInventory();
   }
 }
 

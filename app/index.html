@@ -255,6 +255,7 @@
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="eggs">Eggs</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="incubators">Incubators</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="withdrawal">Withdrawal</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="special">Special</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="shop">Shop items</button>
                   </nav>
                   <div id="inventory-list" class="inventory-grid" aria-label="Inventory items"></div>
@@ -275,6 +276,9 @@
                         <option value="cozy_incubator">Cozy — 24 hours</option>
                         <option value="advanced_incubator">Advanced — 12 hours</option>
                       </select>
+                    </label>
+                    <label id="boost-pet-option" hidden>Boost active pet
+                      <select id="boost-pet-target" class="member-points-input" aria-label="Active pet to boost"></select>
                     </label>
                   </div>
                   <div class="inventory-actions">
@@ -342,13 +346,13 @@
                   </section>
                   <section class="gameplay-card" aria-labelledby="incubation-title">
                     <h3 id="incubation-title">Egg Incubator</h3>
-                    <p class="pet-section-note">Craft an egg from three egg shells, then select the egg and an incubator in your Inventory. A random Common pet hatches when the timer ends.</p>
+                    <p class="pet-section-note">Craft an egg from three egg shells, then incubate it normally or use a Syringe from your Inventory to hatch a random pet at that syringe’s tier immediately.</p>
                     <p id="incubation-status" class="pet-section-note" role="status" aria-live="polite">No egg is incubating.</p>
                     <button id="hatch-egg-button" class="inventory-action inventory-action--use" type="button" hidden>Hatch Common pet</button>
                   </section>
                   <section class="gameplay-card gameplay-card--wide" aria-labelledby="crafting-title">
                     <h3 id="crafting-title">Crafting Bench</h3>
-                    <p class="pet-section-note">Use expedition finds to make care items, home decor, eggs, and incubators. Crafted items appear in your Inventory.</p>
+                    <p class="pet-section-note">Use expedition finds to make care items, home decor, eggs, and incubators. Crafted items appear in your Inventory. Mochi Buns can be listed in the Shop or granted by an admin.</p>
                     <div id="crafting-recipes" class="crafting-recipes"></div>
                     <p id="crafting-status" class="pet-section-note" role="status" aria-live="polite"></p>
                   </section>

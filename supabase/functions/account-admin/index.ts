@@ -31,6 +31,13 @@ const shopItemNames: Record<string, string> = {
   decor_plush_toy: "Plush Toy",
   decor_star_lamp: "Star Lamp",
   withdrawal_slip: "Withdrawal Slip",
+  syringe_sss: "Syringe (SSS)",
+  syringe_s: "Syringe (S)",
+  syringe_a: "Syringe (A)",
+  syringe_b: "Syringe (B)",
+  syringe_c: "Syringe (C)",
+  syringe_d: "Syringe (D)",
+  mochi_bun: "Mochi Bun",
 };
 const shopItemDescriptions: Record<string, string> = {
   referred_common_gift_box: "Random common pet when open",
@@ -40,7 +47,7 @@ const shopItemDescriptions: Record<string, string> = {
   sweet_berry: "Found on a Mochipet expedition.",
   driftwood: "Found on a Mochipet expedition.",
   moon_crystal: "A rare crystal used in advanced crafting.",
-  common_egg: "Incubate it to hatch a random Common pet.",
+  common_egg: "Use an incubator to hatch a Common pet over time, or a Syringe to hatch instantly.",
   basic_incubator: "A simple incubator. Hatches an egg in 48 hours.",
   cozy_incubator: "A warm incubator. Hatches an egg in 24 hours.",
   advanced_incubator: "A crystal-powered incubator. Hatches an egg in 12 hours.",
@@ -50,6 +57,13 @@ const shopItemDescriptions: Record<string, string> = {
   decor_plush_toy: "Equip this playful toy in your Mochipets home.",
   decor_star_lamp: "Equip this twinkling lamp in your Mochipets home.",
   withdrawal_slip: "Required for a GCash withdrawal request.",
+  syringe_sss: "Instantly hatch a Common Egg into a random Godly pet.",
+  syringe_s: "Instantly hatch a Common Egg into a random Mythical pet.",
+  syringe_a: "Instantly hatch a Common Egg into a random Epic pet.",
+  syringe_b: "Instantly hatch a Common Egg into a random Rare pet.",
+  syringe_c: "Instantly hatch a Common Egg into a random Uncommon pet.",
+  syringe_d: "Instantly hatch a Common Egg into a random Common pet.",
+  mochi_bun: "Double one active pet's earnings for 20 minutes.",
 };
 
 const adminClient =
@@ -379,6 +393,8 @@ Deno.serve(async (request) => {
       action === "claim_expedition" ||
       action === "start_incubation" ||
       action === "hatch_egg" ||
+      action === "hatch_with_syringe" ||
+      action === "use_mochi_bun" ||
       action === "buy_withdrawal_slips" ||
       action === "create_withdrawal_request" ||
       action === "withdrawal_list"
@@ -625,6 +641,34 @@ Deno.serve(async (request) => {
           invalid: "Choose a valid incubation.",
           message: "Could not hatch the egg.",
         },
+        hatch_with_syringe: {
+          rpc: "hatch_egg_with_syringe",
+          args: { p_syringe_type: input.syringeType },
+          errors: [
+            "Approved account required",
+            "Invalid syringe type",
+            "Not enough crafting materials",
+            "No pets of that rarity are available",
+          ],
+          validate: typeof input.syringeType === "string" &&
+            ["syringe_sss", "syringe_s", "syringe_a", "syringe_b", "syringe_c", "syringe_d"]
+              .includes(input.syringeType),
+          invalid: "Choose a valid syringe.",
+          message: "Could not hatch the egg with that syringe.",
+        },
+        use_mochi_bun: {
+          rpc: "use_mochi_bun",
+          args: { p_owned_pet_id: input.ownedPetId },
+          errors: [
+            "Approved account required",
+            "Pet does not belong to this account",
+            "Choose an active pet",
+            "Not enough crafting materials",
+          ],
+          validate: isUuid(input.ownedPetId),
+          invalid: "Choose an active pet to boost.",
+          message: "Could not use the Mochi Bun.",
+        },
       }[action as
         | "craft_item"
         | "care_pet"
@@ -632,7 +676,9 @@ Deno.serve(async (request) => {
         | "start_expedition"
         | "claim_expedition"
         | "start_incubation"
-        | "hatch_egg"];
+        | "hatch_egg"
+        | "hatch_with_syringe"
+        | "use_mochi_bun"];
 
       if (gameAction) {
         if (!gameAction.validate) {
@@ -1064,6 +1110,13 @@ Deno.serve(async (request) => {
         "decor_plush_toy",
         "decor_star_lamp",
         "withdrawal_slip",
+        "syringe_sss",
+        "syringe_s",
+        "syringe_a",
+        "syringe_b",
+        "syringe_c",
+        "syringe_d",
+        "mochi_bun",
       ]);
       if (!grantableItems.has(itemType)) {
         return respond(400, { error: "Choose an existing item type." }, origin);
