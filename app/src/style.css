@@ -405,6 +405,18 @@ button {
   font-size: 0.9rem;
 }
 
+.payment-amount {
+  margin: 0;
+  color: #5a494e;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.payment-amount strong {
+  color: var(--rose-dark);
+  font-size: 1rem;
+}
+
 .payment-method-list {
   display: grid;
   gap: 10px;

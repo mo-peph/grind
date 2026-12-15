@@ -10,7 +10,7 @@ Mochipets is a responsive pet-world sign-in and registration app using Supabase 
 4. In Supabase, enable Email authentication and allow `https://mopets-ph.github.io/grind/` and `http://localhost:5173/grind/` as redirect URLs. Set the Site URL to `https://mopets-ph.github.io/grind/`. If you don't want email confirmation, turn off **Confirm email** under **Authentication → Sign In / Providers → Email**.
 5. Run `npm install`, then `npm run dev`. Open the URL Vite prints with the `/grind/` base path.
 
-With **Confirm email** disabled, new users are signed in immediately and can view the GCash, Metrobank, and GoTyme payment QR codes and upload optional payment proof while they wait for admin approval. With email confirmation enabled, users confirm their email and sign in to reach the same pending-approval screen.
+With **Confirm email** disabled, new users are signed in immediately and can view the GCash, Metrobank, and GoTyme payment QR codes for the ₱300 payment and upload optional payment proof while they wait for admin approval. With email confirmation enabled, users confirm their email and sign in to reach the same pending-approval screen.
 
 ## Admin approvals and account management
 
