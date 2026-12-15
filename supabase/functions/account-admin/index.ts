@@ -873,6 +873,7 @@ Deno.serve(async (request) => {
       const { data: pets, error } = await adminClient
         .from("pet_catalog")
         .select("id, name, description, image_key, rarity, points_per_hour, price_points, stock, is_active")
+        .eq("hatch_only", false)
         .order("created_at", { ascending: true })
         .limit(250);
       if (error) {
@@ -900,6 +901,7 @@ Deno.serve(async (request) => {
         .from("pet_catalog")
         .update({ ...petValues.values, updated_at: new Date().toISOString() })
         .eq("id", input.petId)
+        .eq("hatch_only", false)
         .select("id")
         .maybeSingle();
       if (error) {
