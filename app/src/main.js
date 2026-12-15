@@ -96,16 +96,23 @@ const withdrawalPointsBalance = document.querySelector("#withdrawal-points-balan
 const withdrawalCoinsBalance = document.querySelector("#withdrawal-coins-balance");
 const withdrawalSlipsBalance = document.querySelector("#withdrawal-slips-balance");
 const withdrawalRequestForm = document.querySelector("#withdrawal-request-form");
-const withdrawalAmountInput = document.querySelector("#withdrawal-amount");
+const withdrawalClaimDialog = document.querySelector("#withdrawal-claim-dialog");
+const withdrawalClaimAmount = document.querySelector("#withdrawal-claim-amount");
+const withdrawalDialogClose = document.querySelector("#withdrawal-dialog-close");
+const withdrawalDialogStatus = document.querySelector("#withdrawal-dialog-status");
 const withdrawalGcashNameInput = document.querySelector("#withdrawal-gcash-name");
 const withdrawalGcashNumberInput = document.querySelector("#withdrawal-gcash-number");
 const withdrawalSubmitButton = document.querySelector("#submit-withdrawal-request");
 const withdrawalStatus = document.querySelector("#withdrawal-status");
 const withdrawalHistoryList = document.querySelector("#withdrawal-history-list");
+const withdrawalAmountButtons = Array.from(
+  document.querySelectorAll("[data-withdrawal-amount]"),
+);
 const shopWithdrawalCoins = document.querySelector("#shop-withdrawal-coins");
 const shopBuyOneWithdrawalSlipButton = document.querySelector("#shop-buy-one-withdrawal-slip");
 const shopBuyTwoWithdrawalSlipsButton = document.querySelector("#shop-buy-two-withdrawal-slips");
 const shopWithdrawalStatus = document.querySelector("#shop-withdrawal-status");
+let selectedWithdrawalAmount = null;
 
 for (const button of inventoryCategoryButtons) {
   button.addEventListener("click", () => {
@@ -2557,13 +2564,31 @@ shopBuyOneWithdrawalSlipButton.addEventListener("click", () =>
 shopBuyTwoWithdrawalSlipsButton.addEventListener("click", () =>
   void buyWithdrawalSlips(2, shopBuyTwoWithdrawalSlipsButton, shopWithdrawalStatus),
 );
+for (const button of withdrawalAmountButtons) {
+  button.addEventListener("click", () => {
+    selectedWithdrawalAmount = Number(button.dataset.withdrawalAmount);
+    withdrawalRequestForm.reset();
+    withdrawalClaimAmount.textContent = selectedWithdrawalAmount === 500
+      ? "₱500 · 500 MochiPoints + 1 Withdrawal Slip"
+      : "₱1,000 · 1,000 MochiPoints + 2 Withdrawal Slips";
+    showStatus(withdrawalDialogStatus, "");
+    withdrawalClaimDialog.showModal();
+    withdrawalGcashNameInput.focus();
+  });
+}
+
+withdrawalDialogClose.addEventListener("click", () => withdrawalClaimDialog.close());
 withdrawalRequestForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!supabase || !signedInUserId || withdrawalSubmitButton.disabled) return;
 
-  const amountPesos = Number(withdrawalAmountInput.value);
+  const amountPesos = selectedWithdrawalAmount;
+  if (![500, 1000].includes(amountPesos)) {
+    showStatus(withdrawalDialogStatus, "Choose a ₱500 or ₱1,000 withdrawal.", "error");
+    return;
+  }
   withdrawalSubmitButton.disabled = true;
-  showStatus(withdrawalStatus, "Submitting withdrawal request…");
+  showStatus(withdrawalDialogStatus, "Submitting your claim…");
   try {
     await invokeAccountAdmin({
       action: "create_withdrawal_request",
@@ -2571,16 +2596,17 @@ withdrawalRequestForm.addEventListener("submit", async (event) => {
       gcashName: withdrawalGcashNameInput.value.trim(),
       gcashNumber: withdrawalGcashNumberInput.value.trim(),
     });
-    withdrawalGcashNameInput.value = "";
-    withdrawalGcashNumberInput.value = "";
+    withdrawalClaimDialog.close();
+    withdrawalRequestForm.reset();
+    selectedWithdrawalAmount = null;
     showStatus(
       withdrawalStatus,
-      "Request submitted. MochiPoints and withdrawal slips will only be deducted if an admin approves it.",
+      "Claim submitted. MochiPoints and Withdrawal Slips will only be deducted if an admin approves it.",
       "success",
     );
     await loadWithdrawalData();
   } catch (error) {
-    showStatus(withdrawalStatus, error.message, "error");
+    showStatus(withdrawalDialogStatus, error.message, "error");
   } finally {
     withdrawalSubmitButton.disabled = false;
   }

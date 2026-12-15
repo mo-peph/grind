@@ -297,35 +297,34 @@
                   <span>Referral Coins <strong id="withdrawal-coins-balance">0</strong></span>
                   <span>Withdrawal Slips <strong id="withdrawal-slips-balance">0</strong></span>
                 </div>
-                <div class="withdrawal-vouchers" aria-label="Withdrawal slip bundles">
-                  <article class="withdrawal-voucher">
-                    <span class="withdrawal-voucher__brand">MOCHIPETS · GCASH GIFT CERTIFICATE</span>
+                <p class="pet-section-note">Choose a GCash amount to claim. Your MochiPoints and Withdrawal Slips are deducted only after admin approval.</p>
+                <div class="withdrawal-vouchers" aria-label="GCash withdrawal amounts">
+                  <button class="withdrawal-voucher" type="button" data-withdrawal-amount="500" aria-label="Claim ₱500 GCash withdrawal">
+                    <span class="withdrawal-voucher__brand"><span class="withdrawal-voucher__logo" aria-hidden="true">G</span> GCash</span>
                     <strong class="withdrawal-voucher__amount">₱500</strong>
-                    <span class="withdrawal-voucher__detail">1 withdrawal slip · 500 MochiPoints</span>
-                    <span class="withdrawal-voucher__serial">CASH OUT VOUCHER</span>
-                  </article>
-                  <article class="withdrawal-voucher">
-                    <span class="withdrawal-voucher__brand">MOCHIPETS · GCASH GIFT CERTIFICATE</span>
+                    <span class="withdrawal-voucher__detail">500 MochiPoints · 1 Withdrawal Slip</span>
+                  </button>
+                  <button class="withdrawal-voucher" type="button" data-withdrawal-amount="1000" aria-label="Claim ₱1,000 GCash withdrawal">
+                    <span class="withdrawal-voucher__brand"><span class="withdrawal-voucher__logo" aria-hidden="true">G</span> GCash</span>
                     <strong class="withdrawal-voucher__amount">₱1,000</strong>
-                    <span class="withdrawal-voucher__detail">2 withdrawal slips · 1,000 MochiPoints</span>
-                    <span class="withdrawal-voucher__serial">CASH OUT VOUCHER</span>
-                  </article>
+                    <span class="withdrawal-voucher__detail">1,000 MochiPoints · 2 Withdrawal Slips</span>
+                  </button>
                 </div>
-                <form id="withdrawal-request-form" class="withdrawal-form">
-                  <h4>Request a GCash withdrawal</h4>
-                  <label for="withdrawal-amount">Payout amount</label>
-                  <select id="withdrawal-amount" class="member-points-input" required>
-                    <option value="500">₱500 · 500 MochiPoints + 1 slip</option>
-                    <option value="1000">₱1,000 · 1,000 MochiPoints + 2 slips</option>
-                  </select>
+                <p id="withdrawal-status" class="status" role="status" aria-live="polite"></p>
+                <dialog id="withdrawal-claim-dialog" class="withdrawal-dialog" aria-labelledby="withdrawal-claim-title">
+                  <form id="withdrawal-request-form" class="withdrawal-form">
+                    <button id="withdrawal-dialog-close" class="withdrawal-dialog-close" type="button" aria-label="Close claim window">×</button>
+                    <h4 id="withdrawal-claim-title">Claim GCash withdrawal</h4>
+                    <p id="withdrawal-claim-amount" class="withdrawal-claim-amount"></p>
                   <label for="withdrawal-gcash-name">GCash account name</label>
                   <input id="withdrawal-gcash-name" class="member-points-input" type="text" maxlength="80" autocomplete="name" required />
                   <label for="withdrawal-gcash-number">GCash mobile number</label>
                   <input id="withdrawal-gcash-number" class="member-points-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XXXXXXXXX" pattern="09[0-9]{9}" maxlength="11" required />
                   <p class="pet-section-note">Points and slips are only deducted when an admin approves your request. Requests are paid manually to the GCash details you provide.</p>
-                  <p id="withdrawal-status" class="status" role="status" aria-live="polite"></p>
-                  <button id="submit-withdrawal-request" class="primary-button" type="submit">Submit withdrawal request</button>
-                </form>
+                  <p id="withdrawal-dialog-status" class="status" role="status" aria-live="polite"></p>
+                  <button id="submit-withdrawal-request" class="primary-button" type="submit">Claim</button>
+                  </form>
+                </dialog>
                 <section class="withdrawal-history" aria-labelledby="withdrawal-history-title">
                   <h4 id="withdrawal-history-title">My withdrawal requests</h4>
                   <div id="withdrawal-history-list" class="members-list"></div>

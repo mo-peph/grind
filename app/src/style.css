@@ -1707,46 +1707,52 @@ button:disabled {
 }
 
 .withdrawal-voucher {
-  position: relative;
   display: grid;
-  min-height: 158px;
-  align-content: center;
-  gap: 7px;
+  min-height: 174px;
+  align-content: space-between;
+  justify-items: start;
+  gap: 12px;
   overflow: hidden;
-  padding: 18px 22px;
-  border-radius: 18px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 12px;
   background:
-    radial-gradient(circle at 88% 18%, rgb(255 255 255 / 13%) 0 42px, transparent 43px),
-    linear-gradient(125deg, #116bb2, #0785d2 55%, #09a3dd);
-  box-shadow: 0 12px 24px rgb(11 108 171 / 18%);
+    linear-gradient(135deg, transparent 0 48%, rgb(12 41 166 / 55%) 48% 100%),
+    linear-gradient(120deg, #0879ed, #0879ed 56%, #0965d3);
+  box-shadow: 0 8px 18px rgb(11 71 177 / 22%);
   color: #fff;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.withdrawal-voucher::after {
-  position: absolute;
-  top: 0;
-  right: 62px;
-  height: 100%;
-  border-right: 1px dashed rgb(255 255 255 / 55%);
-  content: "";
+.withdrawal-voucher:hover {
+  box-shadow: 0 12px 24px rgb(11 71 177 / 30%);
+  transform: translateY(-2px);
 }
 
-.withdrawal-voucher__brand,
-.withdrawal-voucher__serial {
-  width: fit-content;
-  font-size: 0.59rem;
-  font-weight: 900;
-  letter-spacing: 0.11em;
+.withdrawal-voucher:focus-visible {
+  outline: 3px solid #f0bf45;
+  outline-offset: 3px;
 }
 
 .withdrawal-voucher__brand {
-  opacity: 0.9;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  font-size: 1.15rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
 }
 
 .withdrawal-voucher__amount {
-  font-size: clamp(1.7rem, 5vw, 2.2rem);
+  align-self: end;
+  justify-self: end;
+  font-size: clamp(1.7rem, 6vw, 2.15rem);
   font-weight: 900;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 
@@ -1755,14 +1761,62 @@ button:disabled {
   font-weight: 700;
 }
 
-.withdrawal-voucher__serial {
+.withdrawal-voucher__logo {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.withdrawal-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid #f0e2dc;
+  border-radius: 17px;
+  background: #fffaf7;
+  box-shadow: 0 24px 70px rgb(46 26 34 / 28%);
+  color: var(--ink);
+}
+
+.withdrawal-dialog::backdrop {
+  background: rgb(39 25 33 / 55%);
+  backdrop-filter: blur(3px);
+}
+
+.withdrawal-dialog .withdrawal-form {
+  position: relative;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+.withdrawal-dialog-close {
   position: absolute;
-  top: 50%;
-  right: 8px;
-  width: 105px;
-  text-align: center;
-  transform: translate(26%, -50%) rotate(90deg);
-  opacity: 0.85;
+  top: 10px;
+  right: 12px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f5ebe6;
+  color: #70575d;
+  cursor: pointer;
+  font-size: 1.35rem;
+}
+
+.withdrawal-claim-amount {
+  margin: 0;
+  color: #0965d3;
+  font-size: 1.05rem;
+  font-weight: 850;
 }
 
 .withdrawal-slip-shop,
