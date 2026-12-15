@@ -453,6 +453,19 @@ button {
   border-radius: 8px;
 }
 
+.shop-item-art {
+  display: grid;
+  min-height: 88px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff3e8;
+  font-size: 2.8rem;
+}
+
+.shop-item-card {
+  width: 100%;
+}
+
 .proof-upload-form {
   display: grid;
   width: 100%;

@@ -7,8 +7,8 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-Ct1q6aP_.js"></script>
-    <link rel="stylesheet" crossorigin href="/grind/assets/index-u3w_84mq.css">
+    <script type="module" crossorigin src="/grind/assets/index-ChLw7M4-.js"></script>
+    <link rel="stylesheet" crossorigin href="/grind/assets/index-BGTaim0P.css">
   </head>
   <body>
     <div class="page">
@@ -197,14 +197,21 @@
                 <p class="pet-section-note">Buy pets with MochiPoints, then activate up to six to earn passively by rarity. Fractional earnings are saved while you are away.</p>
                 <div id="pet-shop-list" class="pet-grid"></div>
               </section>
-              <section class="pet-section" aria-labelledby="shop-withdrawal-title">
-                <h3 id="shop-withdrawal-title">Withdrawal Slips</h3>
-                <p class="pet-section-note">Available Referral Coins: <strong id="shop-withdrawal-coins">0</strong>. One slip costs 3 coins; a two-slip bundle costs 5 coins.</p>
-                <div class="withdrawal-slip-actions">
-                  <button id="shop-buy-one-withdrawal-slip" class="member-action member-action--points" type="button">Buy 1 slip · 3 coins</button>
-                  <button id="shop-buy-two-withdrawal-slips" class="member-action member-action--points" type="button">Buy 2 slips · 5 coins</button>
-                </div>
-                <p id="shop-withdrawal-status" class="status" role="status" aria-live="polite"></p>
+              <section class="pet-section" aria-labelledby="shop-items-title">
+                <h3 id="shop-items-title">Shop Items</h3>
+                <p id="shop-item-status" class="status" role="status" aria-live="polite"></p>
+                <p class="pet-section-note">Items you buy with MochiPoints are added to your inventory.</p>
+                <div id="shop-item-list" class="pet-grid"></div>
+                <article class="withdrawal-slip-shop shop-item-card">
+                  <h4>Withdrawal Slip</h4>
+                  <p class="pet-section-note">Added to your inventory. Use slips when requesting a withdrawal.</p>
+                  <p class="pet-section-note">Available Referral Coins: <strong id="shop-withdrawal-coins">0</strong></p>
+                  <div class="withdrawal-slip-actions">
+                    <button id="shop-buy-one-withdrawal-slip" class="member-action member-action--points" type="button">Buy 1 slip · 3 coins</button>
+                    <button id="shop-buy-two-withdrawal-slips" class="member-action member-action--points" type="button">Buy 2 slips · 5 coins</button>
+                  </div>
+                  <p id="shop-withdrawal-status" class="status" role="status" aria-live="polite"></p>
+                </article>
               </section>
             </div>
             <div id="pets-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="pets-tab" hidden>
@@ -250,6 +257,7 @@
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="eggs">Eggs</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="incubators">Incubators</button>
                     <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="withdrawal">Withdrawal</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="shop">Shop items</button>
                   </nav>
                   <div id="inventory-list" class="inventory-grid" aria-label="Inventory items"></div>
                 </div>
@@ -281,7 +289,7 @@
             <div id="withdrawal-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="withdrawal-tab" hidden>
               <section class="pet-section withdrawal-section" aria-labelledby="withdrawal-title">
                 <h3 id="withdrawal-title">GCash Withdrawals</h3>
-                <p class="pet-section-note">1 MochiPoint = ₱1. Choose a withdrawal slip bundle with Referral Coins, then submit a GCash payout request for admin review.</p>
+                <p class="pet-section-note">1 MochiPoint = ₱1. Buy Withdrawal Slips from the Shop; purchased slips appear in your inventory. Submit a GCash payout request for admin review.</p>
                 <div class="withdrawal-balances">
                   <span>MochiPoints <strong id="withdrawal-points-balance">0</strong></span>
                   <span>Referral Coins <strong id="withdrawal-coins-balance">0</strong></span>
@@ -300,14 +308,6 @@
                     <span class="withdrawal-voucher__detail">2 withdrawal slips · 1,000 MochiPoints</span>
                     <span class="withdrawal-voucher__serial">CASH OUT VOUCHER</span>
                   </article>
-                </div>
-                <div class="withdrawal-slip-shop">
-                  <h4>Get withdrawal slips</h4>
-                  <p class="pet-section-note">Buy one slip for 3 Referral Coins, or a two-slip bundle for 5 Referral Coins.</p>
-                  <div class="withdrawal-slip-actions">
-                    <button id="buy-one-withdrawal-slip" class="member-action member-action--points" type="button">Buy 1 slip · 3 coins</button>
-                    <button id="buy-two-withdrawal-slips" class="member-action member-action--points" type="button">Buy 2 slips · 5 coins</button>
-                  </div>
                 </div>
                 <form id="withdrawal-request-form" class="withdrawal-form">
                   <h4>Request a GCash withdrawal</h4>
@@ -424,6 +424,19 @@
                       <button id="pet-create-button" class="member-action member-action--points" type="submit">Add pet</button>
                     </form>
                     <div id="admin-pet-list" class="admin-pet-list"></div>
+                  </section>
+                  <section class="admin-pet-inventory" aria-labelledby="shop-item-inventory-title">
+                    <h4 id="shop-item-inventory-title">Other shop items</h4>
+                    <p class="pet-section-note">These appear under pets in the member Shop and are added to a buyer’s inventory.</p>
+                    <form id="shop-item-create-form" class="pet-admin-form">
+                      <input id="shop-item-create-name" name="name" class="member-points-input" type="text" maxlength="80" placeholder="Item name" aria-label="New shop item name" required />
+                      <textarea id="shop-item-create-description" name="description" class="member-points-input pet-description-input" maxlength="300" placeholder="Short description (optional)" aria-label="New shop item description"></textarea>
+                      <input id="shop-item-create-price" name="price_points" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Price in points" aria-label="Shop item price in MochiPoints" required />
+                      <input id="shop-item-create-stock" name="stock" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Starting stock" aria-label="Shop item starting stock" required />
+                      <label class="pet-active-toggle"><input id="shop-item-create-active" name="is_active" type="checkbox" checked /> Show in shop</label>
+                      <button id="shop-item-create-button" class="member-action member-action--points" type="submit">Add shop item</button>
+                    </form>
+                    <div id="admin-shop-item-list" class="admin-pet-list"></div>
                   </section>
                 </section>
                 <section id="admin-points-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-points-tab" hidden>

@@ -50,6 +50,8 @@ const selfPointsButton = document.querySelector("#self-points-button");
 const petCreateButton = document.querySelector("#pet-create-button");
 const petShopStatus = document.querySelector("#pet-shop-status");
 const petShopList = document.querySelector("#pet-shop-list");
+const shopItemStatus = document.querySelector("#shop-item-status");
+const shopItemList = document.querySelector("#shop-item-list");
 const activePetsList = document.querySelector("#active-pets-list");
 const idlePetsList = document.querySelector("#idle-pets-list");
 const activePetsCount = document.querySelector("#active-pets-count");
@@ -60,6 +62,9 @@ const activePetStatus = document.querySelector("#active-pet-status");
 const petEarningsStatus = document.querySelector("#pet-earnings-status");
 const petCreateForm = document.querySelector("#pet-create-form");
 const adminPetList = document.querySelector("#admin-pet-list");
+const shopItemCreateForm = document.querySelector("#shop-item-create-form");
+const shopItemCreateButton = document.querySelector("#shop-item-create-button");
+const adminShopItemList = document.querySelector("#admin-shop-item-list");
 const referralLink = document.querySelector("#referral-link");
 const copyReferralLink = document.querySelector("#copy-referral-link");
 const referralCoins = document.querySelector("#referral-coins");
@@ -87,8 +92,6 @@ const homeDecorList = document.querySelector("#home-decor-list");
 const withdrawalPointsBalance = document.querySelector("#withdrawal-points-balance");
 const withdrawalCoinsBalance = document.querySelector("#withdrawal-coins-balance");
 const withdrawalSlipsBalance = document.querySelector("#withdrawal-slips-balance");
-const buyOneWithdrawalSlipButton = document.querySelector("#buy-one-withdrawal-slip");
-const buyTwoWithdrawalSlipsButton = document.querySelector("#buy-two-withdrawal-slips");
 const withdrawalRequestForm = document.querySelector("#withdrawal-request-form");
 const withdrawalAmountInput = document.querySelector("#withdrawal-amount");
 const withdrawalGcashNameInput = document.querySelector("#withdrawal-gcash-name");
@@ -473,6 +476,44 @@ function createShopPetCard(pet) {
   return card;
 }
 
+function createShopItemCard(item) {
+  const card = document.createElement("article");
+  card.className = "pet-card shop-item-card";
+
+  const art = document.createElement("span");
+  art.className = "shop-item-art";
+  art.setAttribute("aria-hidden", "true");
+  art.textContent = "📦";
+
+  const name = document.createElement("h4");
+  name.textContent = item.name;
+
+  const description = document.createElement("p");
+  description.className = "pet-card-description";
+  description.textContent = item.description || "A special item for your Mochipets.";
+
+  const details = document.createElement("div");
+  details.className = "pet-card-meta";
+  const price = document.createElement("span");
+  price.textContent = `${Number(item.price_points).toLocaleString()} MochiPoints`;
+  const stock = document.createElement("span");
+  stock.textContent = item.stock > 0 ? `${item.stock} in stock` : "Sold out";
+  details.append(price, stock);
+
+  const buyButton = document.createElement("button");
+  buyButton.className = "pet-card-button shop-item-buy-button";
+  buyButton.type = "button";
+  buyButton.dataset.price = String(item.price_points);
+  buyButton.dataset.stock = String(item.stock);
+  buyButton.textContent =
+    item.stock < 1 ? "Sold out" : currentPointsBalance < item.price_points ? "Need more points" : "Buy";
+  buyButton.disabled = item.stock < 1 || currentPointsBalance < item.price_points;
+  buyButton.addEventListener("click", () => void purchaseShopItem(item, buyButton));
+
+  card.append(art, name, description, details, buyButton);
+  return card;
+}
+
 function createOwnedPetCard(ownedPet, mergePartner = null) {
   const pet = ownedPet.pet_catalog;
   if (!pet) return null;
@@ -530,7 +571,9 @@ function createOwnedPetCard(ownedPet, mergePartner = null) {
 }
 
 function updateShopPurchaseAvailability() {
-  for (const button of petShopList.querySelectorAll(".pet-card-button--buy")) {
+  for (const button of document.querySelectorAll(
+    "#pet-shop-list .pet-card-button--buy, #shop-item-list .shop-item-buy-button",
+  )) {
     const price = Number(button.dataset.price);
     const stock = Number(button.dataset.stock);
     button.textContent = stock < 1
@@ -539,6 +582,36 @@ function updateShopPurchaseAvailability() {
         ? "Need more points"
         : "Buy";
     button.disabled = stock < 1 || currentPointsBalance < price;
+  }
+}
+
+async function purchaseShopItem(item, button) {
+  if (!supabase || !signedInUserId || button.disabled) return;
+  button.disabled = true;
+  showStatus(shopItemStatus, `Buying ${item.name}…`);
+  try {
+    const result = await invokeAccountAdmin({
+      action: "purchase_shop_item",
+      itemId: item.id,
+    });
+    currentPointsBalance = Number(result.balance);
+    renderPointsBalance();
+    const [shopLoaded, inventoryLoaded] = await Promise.all([
+      loadPetShop(),
+      loadInventory(),
+    ]);
+    showStatus(
+      shopItemStatus,
+      shopLoaded && inventoryLoaded
+        ? `${result.name} added to your inventory.`
+        : `${result.name} purchased, but some details did not refresh. Reload to check your shop and inventory.`,
+      shopLoaded && inventoryLoaded ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(shopItemStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+    updateShopPurchaseAvailability();
   }
 }
 
@@ -576,6 +649,13 @@ async function loadPetShop() {
       .order("price_points", { ascending: true });
     if (error) throw error;
 
+    const { data: items, error: itemsError } = await supabase
+      .from("shop_items")
+      .select("id, name, description, price_points, stock")
+      .eq("is_active", true)
+      .order("created_at", { ascending: true });
+    if (itemsError) throw itemsError;
+
     petShopList.replaceChildren();
     if (!pets?.length) {
       showStatus(petShopStatus, "The shop is getting ready for its first pets.", "success");
@@ -585,9 +665,19 @@ async function loadPetShop() {
       }
       showStatus(petShopStatus, "", "success");
     }
+    shopItemList.replaceChildren();
+    for (const item of items ?? []) {
+      shopItemList.append(createShopItemCard(item));
+    }
+    showStatus(
+      shopItemStatus,
+      items?.length ? "" : "No additional shop items are available right now.",
+      "success",
+    );
     return true;
   } catch (error) {
     showStatus(petShopStatus, `Could not load the pet shop: ${error.message}`, "error");
+    showStatus(shopItemStatus, "Shop items could not be loaded.", "error");
     return false;
   }
 }
@@ -688,7 +778,9 @@ function renderInventory() {
     : inventoryItems.filter((item) => {
         const category = item.item_type.endsWith("_box")
           ? "boxes"
-          : gameItemDefinitions[item.item_type]?.category;
+          : item.item_type.startsWith("shop_item_")
+            ? "shop"
+            : gameItemDefinitions[item.item_type]?.category;
         return category === inventoryCategory;
       });
   if (
@@ -847,8 +939,6 @@ function renderWithdrawalBalances() {
 
 function updateWithdrawalSlipPurchaseAvailability() {
   const purchaseOptions = [
-    [buyOneWithdrawalSlipButton, 3, "Buy 1 slip · 3 coins"],
-    [buyTwoWithdrawalSlipsButton, 5, "Buy 2 slips · 5 coins"],
     [shopBuyOneWithdrawalSlipButton, 3, "Buy 1 slip · 3 coins"],
     [shopBuyTwoWithdrawalSlipsButton, 5, "Buy 2 slips · 5 coins"],
   ];
@@ -858,7 +948,7 @@ function updateWithdrawalSlipPurchaseAvailability() {
   }
 }
 
-async function buyWithdrawalSlips(bundle, button, statusElement = withdrawalStatus) {
+async function buyWithdrawalSlips(bundle, button, statusElement = shopWithdrawalStatus) {
   if (!supabase || !signedInUserId || button.disabled) return;
   button.disabled = true;
   showStatus(statusElement, `Buying ${bundle} withdrawal slip${bundle === 1 ? "" : "s"}…`);
@@ -1742,6 +1832,111 @@ async function savePetCatalog(form, action, petId, button) {
   }
 }
 
+function getShopItemValues(form) {
+  const values = new FormData(form);
+  return {
+    name: String(values.get("name") ?? "").trim(),
+    description: String(values.get("description") ?? "").trim(),
+    price_points: Number(values.get("price_points")),
+    stock: Number(values.get("stock")),
+    is_active: values.get("is_active") === "on",
+  };
+}
+
+function validateShopItemValues(item) {
+  if (!item.name || item.name.length > 80) return "Enter an item name up to 80 characters.";
+  if (item.description.length > 300) return "Item descriptions must be 300 characters or fewer.";
+  if (!Number.isSafeInteger(item.price_points) || item.price_points < 1) {
+    return "Item price must be a whole number greater than zero.";
+  }
+  if (!Number.isSafeInteger(item.stock) || item.stock < 0) {
+    return "Item stock must be a whole number and cannot be negative.";
+  }
+  return "";
+}
+
+function createAdminShopItemCard(item) {
+  const card = document.createElement("article");
+  card.className = "admin-pet-card";
+
+  const form = document.createElement("form");
+  form.className = "pet-admin-edit-form";
+  form.append(
+    createCatalogInput("text", "name", item.name, "Item name", {
+      required: true,
+      maxLength: 80,
+    }),
+    createCatalogInput("textarea", "description", item.description, "Short description", {
+      maxLength: 300,
+    }),
+    createCatalogInput("number", "price_points", item.price_points, "Price in MochiPoints", {
+      required: true,
+      min: 1,
+      max: 2147483647,
+    }),
+    createCatalogInput("number", "stock", item.stock, "Stock", {
+      required: true,
+      min: 0,
+      max: 2147483647,
+    }),
+  );
+
+  const activeLabel = document.createElement("label");
+  activeLabel.className = "pet-active-toggle";
+  const activeInput = document.createElement("input");
+  activeInput.type = "checkbox";
+  activeInput.name = "is_active";
+  activeInput.checked = item.is_active;
+  activeLabel.append(activeInput, document.createTextNode("Show in shop"));
+
+  const saveButton = document.createElement("button");
+  saveButton.className = "member-action member-action--points";
+  saveButton.type = "submit";
+  saveButton.textContent = "Save item";
+  form.append(activeLabel, saveButton);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void saveShopItem(form, "shop_item_update", item.id, saveButton);
+  });
+  card.append(form);
+  return card;
+}
+
+async function saveShopItem(form, action, itemId, button) {
+  const item = getShopItemValues(form);
+  const validationError = validateShopItemValues(item);
+  if (validationError) {
+    showStatus(adminStatus, validationError, "error");
+    return;
+  }
+
+  button.disabled = true;
+  showStatus(adminStatus, "Saving shop item…");
+  try {
+    await invokeAccountAdmin({ action, itemId, ...item });
+    if (action === "shop_item_create") {
+      form.reset();
+      document.querySelector("#shop-item-create-active").checked = true;
+    }
+    const [membersRefreshed, shopRefreshed] = await Promise.all([
+      loadMembers(),
+      loadPetShop(),
+    ]);
+    const refreshed = membersRefreshed && shopRefreshed;
+    showStatus(
+      adminStatus,
+      refreshed
+        ? "Shop item saved."
+        : "Shop item saved, but the lists did not refresh. Tap refresh to check.",
+      refreshed ? "success" : "error",
+    );
+  } catch (error) {
+    showStatus(adminStatus, error.message, "error");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function loadMembers() {
   if (!supabase || adminRequestInFlight || adminPanel.hidden) return false;
   adminRequestInFlight = true;
@@ -1749,10 +1944,11 @@ async function loadMembers() {
   showStatus(adminStatus, "Loading member accounts…");
 
   try {
-    const [result, catalog, withdrawals] = await Promise.all([
+    const [result, catalog, withdrawals, shopItems] = await Promise.all([
       invokeAccountAdmin({ action: "list" }),
       invokeAccountAdmin({ action: "catalog_list" }),
       invokeAccountAdmin({ action: "withdrawal_admin_list" }),
+      invokeAccountAdmin({ action: "shop_items_list" }),
     ]);
     pendingMembersList.replaceChildren();
     approvedMembersList.replaceChildren();
@@ -1776,6 +1972,16 @@ async function loadMembers() {
     renderAdminMemberList(bannedMembersList, bannedMembers, "No banned accounts.");
     renderAdminRecipientList(result.adminRecipients ?? []);
     renderAdminWithdrawals(withdrawals.requests ?? []);
+    adminShopItemList.replaceChildren();
+    for (const item of shopItems.items ?? []) {
+      adminShopItemList.append(createAdminShopItemCard(item));
+    }
+    if (!shopItems.items?.length) {
+      const emptyItems = document.createElement("p");
+      emptyItems.className = "pet-section-note";
+      emptyItems.textContent = "Add an item to make it available in the member Shop.";
+      adminShopItemList.append(emptyItems);
+    }
     pendingMemberCount.textContent = String(pendingMembers.length);
     approvedMemberCount.textContent = String(approvedMembers.length);
     bannedMemberCount.textContent = String(bannedMembers.length);
@@ -2105,8 +2311,6 @@ if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
 loginTab.addEventListener("click", () => setMode("login"));
 registerTab.addEventListener("click", () => setMode("register"));
 refreshMembersButton.addEventListener("click", loadMembers);
-buyOneWithdrawalSlipButton.addEventListener("click", () => void buyWithdrawalSlips(1, buyOneWithdrawalSlipButton));
-buyTwoWithdrawalSlipsButton.addEventListener("click", () => void buyWithdrawalSlips(2, buyTwoWithdrawalSlipsButton));
 shopBuyOneWithdrawalSlipButton.addEventListener("click", () =>
   void buyWithdrawalSlips(1, shopBuyOneWithdrawalSlipButton, shopWithdrawalStatus),
 );
@@ -2195,6 +2399,10 @@ pendingSignoutButton.addEventListener("click", async () => {
 petCreateForm.addEventListener("submit", (event) => {
   event.preventDefault();
   void savePetCatalog(petCreateForm, "catalog_create", null, petCreateButton);
+});
+shopItemCreateForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void saveShopItem(shopItemCreateForm, "shop_item_create", null, shopItemCreateButton);
 });
 selfPointsForm.addEventListener("submit", (event) => {
   event.preventDefault();

@@ -235,6 +235,46 @@ function readPetValues(input: Record<string, unknown>) {
   } as const;
 }
 
+function readShopItemValues(input: Record<string, unknown>) {
+  const name = typeof input.name === "string" ? input.name.trim() : "";
+  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const pricePoints = input.price_points;
+  const stock = input.stock;
+  const isActive = input.is_active;
+
+  if (!name || name.length > 80) return { error: "Enter an item name up to 80 characters." } as const;
+  if (description.length > 300) {
+    return { error: "Item descriptions must be 300 characters or fewer." } as const;
+  }
+  if (
+    !Number.isSafeInteger(pricePoints) ||
+    Number(pricePoints) < 1 ||
+    Number(pricePoints) > 2147483647
+  ) {
+    return { error: "Item price must be a whole number greater than zero." } as const;
+  }
+  if (
+    !Number.isSafeInteger(stock) ||
+    Number(stock) < 0 ||
+    Number(stock) > 2147483647
+  ) {
+    return { error: "Item stock must be a whole number and cannot be negative." } as const;
+  }
+  if (typeof isActive !== "boolean") {
+    return { error: "Choose whether this item is shown in the shop." } as const;
+  }
+
+  return {
+    values: {
+      name,
+      description,
+      price_points: pricePoints,
+      stock,
+      is_active: isActive,
+    },
+  } as const;
+}
+
 function petActionError(error: { message: string }, allowedMessages: string[]) {
   const match = allowedMessages.find((message) => error.message.includes(message));
   return match ?? null;
@@ -286,6 +326,7 @@ Deno.serve(async (request) => {
 
     if (
       action === "purchase" ||
+      action === "purchase_shop_item" ||
       action === "activate" ||
       action === "deactivate" ||
       action === "merge" ||
@@ -319,6 +360,28 @@ Deno.serve(async (request) => {
           return respond(500, { error: "Could not load withdrawal requests." }, origin);
         }
         return respond(200, { requests: requests ?? [] }, origin);
+      }
+
+      if (action === "purchase_shop_item") {
+        if (!isUuid(input.itemId)) {
+          return respond(400, { error: "Choose a valid shop item." }, origin);
+        }
+        const { data, error } = await adminClient.rpc("purchase_shop_item", {
+          p_user_id: user.userId,
+          p_shop_item_id: input.itemId,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Approved account required",
+            "Shop item is not available",
+            "This item is out of stock",
+            "Not enough MochiPoints",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("Shop item purchase failed", error.code);
+          return respond(500, { error: "Could not complete the item purchase." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
       }
 
       if (action === "buy_withdrawal_slips") {
@@ -756,6 +819,47 @@ Deno.serve(async (request) => {
       }
       if (!pet) return respond(404, { error: "Pet listing not found." }, origin);
       return respond(200, { success: "Pet listing updated." }, origin);
+    }
+
+    if (action === "shop_items_list") {
+      const { data: items, error } = await adminClient
+        .from("shop_items")
+        .select("id, name, description, price_points, stock, is_active")
+        .order("created_at", { ascending: true })
+        .limit(250);
+      if (error) {
+        console.error("Shop item lookup failed", error.code);
+        return respond(500, { error: "Could not load additional shop items." }, origin);
+      }
+      return respond(200, { items: items ?? [] }, origin);
+    }
+
+    if (action === "shop_item_create" || action === "shop_item_update") {
+      const itemValues = readShopItemValues(input);
+      if ("error" in itemValues) return respond(400, { error: itemValues.error }, origin);
+
+      if (action === "shop_item_create") {
+        const { error } = await adminClient.from("shop_items").insert(itemValues.values);
+        if (error) {
+          console.error("Shop item creation failed", error.code);
+          return respond(500, { error: "Could not add that shop item." }, origin);
+        }
+        return respond(200, { success: "Shop item added." }, origin);
+      }
+
+      if (!isUuid(input.itemId)) return respond(400, { error: "Invalid shop item ID." }, origin);
+      const { data: item, error } = await adminClient
+        .from("shop_items")
+        .update({ ...itemValues.values, updated_at: new Date().toISOString() })
+        .eq("id", input.itemId)
+        .select("id")
+        .maybeSingle();
+      if (error) {
+        console.error("Shop item update failed", error.code);
+        return respond(500, { error: "Could not update that shop item." }, origin);
+      }
+      if (!item) return respond(404, { error: "Shop item not found." }, origin);
+      return respond(200, { success: "Shop item updated." }, origin);
     }
 
     if (action === "list") {
