@@ -47,9 +47,11 @@ After both MochiPoints migrations, run `supabase/migrations/20261213214500_pet_s
 
 After the withdrawal migration is applied, run `supabase/migrations/20261214190100_admin_withdrawal_testing.sql`. This enables approved admin accounts to use the Withdraw tab and Shop slip bundles, and permits admins to approve their own test withdrawals. Slip bundles remain priced at 3 Referral Coins for one slip or 5 coins for two.
 
-Run `supabase/migrations/20261215130000_shop_items.sql` after the withdrawal migrations, then redeploy `account-admin`. This adds an Other Shop Items manager to Admin tools; active listings appear below the pets in the member Shop, and purchases are added to the buyer's Inventory. These items cost MochiPoints. Withdrawal Slips remain purchasable with Referral Coins and are also added to Inventory.
+Run `supabase/migrations/20261215130000_shop_items.sql` after the withdrawal migrations, then redeploy `account-admin`. This adds an Other Shop Items manager to Admin tools; admins select existing Mochipets inventory item types, set their MochiPoints price and stock, and active listings appear below the pets in the member Shop. Purchases are added to the matching inventory item type. Withdrawal Slips remain purchasable with Referral Coins and are also added to Inventory.
 
 After the shop items migration, run `supabase/migrations/20261215140000_pet_tiers_and_earnings.sql` and redeploy `account-admin`. This adds Mythical and Godly tiers, scales existing pet earnings to the rates above, and extends merging through Mythical into Godly.
+
+After the shop items and pet tiers migrations, run `supabase/migrations/20261215150000_existing_shop_items.sql` and redeploy `account-admin`. This changes shop listings to use existing inventory item types, preserves old custom-item inventory so it can be deleted, and allows admins to grant Withdrawal Slips.
 
 ## Game items, expeditions, and eggs
 

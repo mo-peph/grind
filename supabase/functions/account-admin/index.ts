@@ -13,6 +13,44 @@ const allowedOrigins = new Set([
   "http://localhost:4173",
   "http://127.0.0.1:4173",
 ]);
+const shopItemNames: Record<string, string> = {
+  referred_common_gift_box: "Referred Gift Box",
+  egg_shell: "Egg Shell",
+  soft_leaf: "Soft Leaf",
+  cotton_boll: "Cotton Boll",
+  sweet_berry: "Sweet Berry",
+  driftwood: "Driftwood",
+  moon_crystal: "Moon Crystal",
+  common_egg: "Common Egg",
+  basic_incubator: "Basic Incubator",
+  cozy_incubator: "Cozy Incubator",
+  advanced_incubator: "Advanced Incubator",
+  mochi_treat: "Mochi Treat",
+  grooming_brush: "Grooming Brush",
+  decor_soft_bed: "Soft Pet Bed",
+  decor_plush_toy: "Plush Toy",
+  decor_star_lamp: "Star Lamp",
+  withdrawal_slip: "Withdrawal Slip",
+};
+const shopItemDescriptions: Record<string, string> = {
+  referred_common_gift_box: "Random common pet when open",
+  egg_shell: "A sturdy shell fragment. Collect three to craft a Common Egg.",
+  soft_leaf: "Found on a Mochipet expedition.",
+  cotton_boll: "Found on a Mochipet expedition.",
+  sweet_berry: "Found on a Mochipet expedition.",
+  driftwood: "Found on a Mochipet expedition.",
+  moon_crystal: "A rare crystal used in advanced crafting.",
+  common_egg: "Incubate it to hatch a random Common pet.",
+  basic_incubator: "A simple incubator. Hatches an egg in 48 hours.",
+  cozy_incubator: "A warm incubator. Hatches an egg in 24 hours.",
+  advanced_incubator: "A crystal-powered incubator. Hatches an egg in 12 hours.",
+  mochi_treat: "Give a treat to one of your pets to increase its affection.",
+  grooming_brush: "Brush one of your pets to increase its affection.",
+  decor_soft_bed: "Equip this cozy bed in your Mochipets home.",
+  decor_plush_toy: "Equip this playful toy in your Mochipets home.",
+  decor_star_lamp: "Equip this twinkling lamp in your Mochipets home.",
+  withdrawal_slip: "Required for a GCash withdrawal request.",
+};
 
 const adminClient =
   supabaseUrl && serviceRoleKey
@@ -238,16 +276,13 @@ function readPetValues(input: Record<string, unknown>) {
 }
 
 function readShopItemValues(input: Record<string, unknown>) {
-  const name = typeof input.name === "string" ? input.name.trim() : "";
-  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const itemType = typeof input.item_type === "string" ? input.item_type : "";
+  const name = Object.hasOwn(shopItemNames, itemType) ? shopItemNames[itemType] : "";
   const pricePoints = input.price_points;
   const stock = input.stock;
   const isActive = input.is_active;
 
-  if (!name || name.length > 80) return { error: "Enter an item name up to 80 characters." } as const;
-  if (description.length > 300) {
-    return { error: "Item descriptions must be 300 characters or fewer." } as const;
-  }
+  if (!name) return { error: "Choose an existing item type." } as const;
   if (
     !Number.isSafeInteger(pricePoints) ||
     Number(pricePoints) < 1 ||
@@ -268,8 +303,9 @@ function readShopItemValues(input: Record<string, unknown>) {
 
   return {
     values: {
+      item_type: itemType,
       name,
-      description,
+      description: shopItemDescriptions[itemType] ?? "",
       price_points: pricePoints,
       stock,
       is_active: isActive,
@@ -468,7 +504,11 @@ Deno.serve(async (request) => {
 
       if (action === "delete_inventory_item") {
         const itemType = input.itemType;
-        if (typeof itemType !== "string" || !/^[a-z0-9_]{1,80}$/.test(itemType)) {
+        if (
+          typeof itemType !== "string" ||
+          (!/^[a-z0-9_]{1,80}$/.test(itemType) &&
+            !/^shop_item_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(itemType))
+        ) {
           return respond(400, { error: "Invalid inventory item." }, origin);
         }
         const { data, error } = await adminClient.rpc("delete_inventory_item", {
@@ -826,7 +866,8 @@ Deno.serve(async (request) => {
     if (action === "shop_items_list") {
       const { data: items, error } = await adminClient
         .from("shop_items")
-        .select("id, name, description, price_points, stock, is_active")
+        .select("id, item_type, name, description, price_points, stock, is_active")
+        .not("item_type", "is", null)
         .order("created_at", { ascending: true })
         .limit(250);
       if (error) {
@@ -843,6 +884,13 @@ Deno.serve(async (request) => {
       if (action === "shop_item_create") {
         const { error } = await adminClient.from("shop_items").insert(itemValues.values);
         if (error) {
+          if (error.code === "23505") {
+            return respond(
+              409,
+              { error: "That item already has a shop listing. Edit it below instead." },
+              origin,
+            );
+          }
           console.error("Shop item creation failed", error.code);
           return respond(500, { error: "Could not add that shop item." }, origin);
         }
@@ -850,6 +898,19 @@ Deno.serve(async (request) => {
       }
 
       if (!isUuid(input.itemId)) return respond(400, { error: "Invalid shop item ID." }, origin);
+      const { data: existingItem, error: existingItemError } = await adminClient
+        .from("shop_items")
+        .select("item_type")
+        .eq("id", input.itemId)
+        .maybeSingle();
+      if (existingItemError) {
+        console.error("Shop item lookup failed", existingItemError.code);
+        return respond(500, { error: "Could not load that shop item." }, origin);
+      }
+      if (!existingItem) return respond(404, { error: "Shop item not found." }, origin);
+      if (existingItem.item_type !== itemValues.values.item_type) {
+        return respond(400, { error: "A shop listing must keep its existing item type." }, origin);
+      }
       const { data: item, error } = await adminClient
         .from("shop_items")
         .update({ ...itemValues.values, updated_at: new Date().toISOString() })
@@ -1002,6 +1063,7 @@ Deno.serve(async (request) => {
         "decor_soft_bed",
         "decor_plush_toy",
         "decor_star_lamp",
+        "withdrawal_slip",
       ]);
       if (!grantableItems.has(itemType)) {
         return respond(400, { error: "Choose an existing item type." }, origin);

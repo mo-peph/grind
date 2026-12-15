@@ -64,6 +64,7 @@ const petCreateForm = document.querySelector("#pet-create-form");
 const adminPetList = document.querySelector("#admin-pet-list");
 const shopItemCreateForm = document.querySelector("#shop-item-create-form");
 const shopItemCreateButton = document.querySelector("#shop-item-create-button");
+const shopItemCreateType = document.querySelector("#shop-item-create-type");
 const adminShopItemList = document.querySelector("#admin-shop-item-list");
 const referralLink = document.querySelector("#referral-link");
 const copyReferralLink = document.querySelector("#copy-referral-link");
@@ -199,6 +200,24 @@ const adminGrantableItems = [
   ["decor_star_lamp", "Star Lamp"],
   ["withdrawal_slip", "Withdrawal Slip"],
 ];
+
+for (const [itemType, itemName] of adminGrantableItems) {
+  const option = document.createElement("option");
+  option.value = itemType;
+  option.textContent = itemName;
+  shopItemCreateType.append(option);
+}
+
+function updateShopItemCreateOptions(items) {
+  const listedTypes = new Set(items.map((item) => item.item_type));
+  for (const option of shopItemCreateType.options) {
+    if (!option.value) continue;
+    const itemName = adminGrantableItems.find(([itemType]) => itemType === option.value)?.[1];
+    const isListed = listedTypes.has(option.value);
+    option.disabled = isListed;
+    option.textContent = isListed ? `${itemName} (already listed)` : itemName;
+  }
+}
 
 renderCraftingRecipes();
 
@@ -483,7 +502,7 @@ function createShopItemCard(item) {
   const art = document.createElement("span");
   art.className = "shop-item-art";
   art.setAttribute("aria-hidden", "true");
-  art.textContent = "📦";
+  art.textContent = gameItemDefinitions[item.item_type]?.glyph ?? "📦";
 
   const name = document.createElement("h4");
   name.textContent = item.name;
@@ -651,7 +670,7 @@ async function loadPetShop() {
 
     const { data: items, error: itemsError } = await supabase
       .from("shop_items")
-      .select("id, name, description, price_points, stock")
+      .select("id, item_type, name, description, price_points, stock")
       .eq("is_active", true)
       .order("created_at", { ascending: true });
     if (itemsError) throw itemsError;
@@ -1838,9 +1857,11 @@ async function savePetCatalog(form, action, petId, button) {
 
 function getShopItemValues(form) {
   const values = new FormData(form);
+  const itemType = String(values.get("item_type") ?? "");
   return {
-    name: String(values.get("name") ?? "").trim(),
-    description: String(values.get("description") ?? "").trim(),
+    item_type: itemType,
+    name: adminGrantableItems.find(([type]) => type === itemType)?.[1] ?? "",
+    description: "",
     price_points: Number(values.get("price_points")),
     stock: Number(values.get("stock")),
     is_active: values.get("is_active") === "on",
@@ -1848,8 +1869,9 @@ function getShopItemValues(form) {
 }
 
 function validateShopItemValues(item) {
-  if (!item.name || item.name.length > 80) return "Enter an item name up to 80 characters.";
-  if (item.description.length > 300) return "Item descriptions must be 300 characters or fewer.";
+  if (!adminGrantableItems.some(([itemType]) => itemType === item.item_type)) {
+    return "Choose an existing item type.";
+  }
   if (!Number.isSafeInteger(item.price_points) || item.price_points < 1) {
     return "Item price must be a whole number greater than zero.";
   }
@@ -1865,14 +1887,15 @@ function createAdminShopItemCard(item) {
 
   const form = document.createElement("form");
   form.className = "pet-admin-edit-form";
+  const heading = document.createElement("h5");
+  heading.textContent = item.name;
+  const itemType = document.createElement("input");
+  itemType.type = "hidden";
+  itemType.name = "item_type";
+  itemType.value = item.item_type;
   form.append(
-    createCatalogInput("text", "name", item.name, "Item name", {
-      required: true,
-      maxLength: 80,
-    }),
-    createCatalogInput("textarea", "description", item.description, "Short description", {
-      maxLength: 300,
-    }),
+    heading,
+    itemType,
     createCatalogInput("number", "price_points", item.price_points, "Price in MochiPoints", {
       required: true,
       min: 1,
@@ -1977,10 +2000,12 @@ async function loadMembers() {
     renderAdminRecipientList(result.adminRecipients ?? []);
     renderAdminWithdrawals(withdrawals.requests ?? []);
     adminShopItemList.replaceChildren();
-    for (const item of shopItems.items ?? []) {
+    const listedShopItems = shopItems.items ?? [];
+    updateShopItemCreateOptions(listedShopItems);
+    for (const item of listedShopItems) {
       adminShopItemList.append(createAdminShopItemCard(item));
     }
-    if (!shopItems.items?.length) {
+    if (!listedShopItems.length) {
       const emptyItems = document.createElement("p");
       emptyItems.className = "pet-section-note";
       emptyItems.textContent = "Add an item to make it available in the member Shop.";

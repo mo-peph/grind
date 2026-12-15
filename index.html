@@ -7,7 +7,7 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-C8X0fPvI.js"></script>
+    <script type="module" crossorigin src="/grind/assets/index-C9EeY149.js"></script>
     <link rel="stylesheet" crossorigin href="/grind/assets/index-D3n1hogu.css">
   </head>
   <body>
@@ -429,10 +429,11 @@
                   </section>
                   <section class="admin-pet-inventory" aria-labelledby="shop-item-inventory-title">
                     <h4 id="shop-item-inventory-title">Other shop items</h4>
-                    <p class="pet-section-note">These appear under pets in the member Shop and are added to a buyer’s inventory.</p>
+                    <p class="pet-section-note">Choose an existing Mochipets inventory item to list below the pets. Purchases are added to the buyer’s inventory.</p>
                     <form id="shop-item-create-form" class="pet-admin-form">
-                      <input id="shop-item-create-name" name="name" class="member-points-input" type="text" maxlength="80" placeholder="Item name" aria-label="New shop item name" required />
-                      <textarea id="shop-item-create-description" name="description" class="member-points-input pet-description-input" maxlength="300" placeholder="Short description (optional)" aria-label="New shop item description"></textarea>
+                      <select id="shop-item-create-type" name="item_type" class="member-points-input" aria-label="Existing inventory item" required>
+                        <option value="" selected disabled>Choose an existing item</option>
+                      </select>
                       <input id="shop-item-create-price" name="price_points" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Price in points" aria-label="Shop item price in MochiPoints" required />
                       <input id="shop-item-create-stock" name="stock" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Starting stock" aria-label="Shop item starting stock" required />
                       <label class="pet-active-toggle"><input id="shop-item-create-active" name="is_active" type="checkbox" checked /> Show in shop</label>
