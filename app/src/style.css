@@ -1349,6 +1349,37 @@ button:disabled {
   color: #94620a;
 }
 
+.rarity-badge--mythical,
+.rarity-badge--godly {
+  border-color: #f97316;
+  background: linear-gradient(110deg, #fff0b3, #fb923c, #ef4444, #fff0b3);
+  background-size: 220% 220%;
+  color: #6b1b0c;
+  box-shadow: 0 0 8px rgb(249 115 22 / 45%);
+  animation: rarity-flame 2.4s ease-in-out infinite alternate;
+}
+
+.rarity-badge--godly {
+  border-color: #dc2626;
+  background: linear-gradient(110deg, #fff5b8, #f97316, #dc2626, #fff5b8);
+  box-shadow: 0 0 11px rgb(220 38 38 / 55%);
+  animation-duration: 1.7s;
+}
+
+@keyframes rarity-flame {
+  from {
+    background-position: 0% 50%;
+    filter: saturate(1);
+    box-shadow: 0 0 5px rgb(249 115 22 / 35%);
+  }
+
+  to {
+    background-position: 100% 50%;
+    filter: saturate(1.35);
+    box-shadow: 0 0 12px rgb(239 68 68 / 65%);
+  }
+}
+
 .pet-card-meta {
   display: flex;
   flex-wrap: wrap;

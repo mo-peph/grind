@@ -700,7 +700,7 @@ async function loadOwnedPets() {
     const mergeGroups = new Map();
     for (const pet of idlePets) {
       if (
-        pet.rarity === "legendary" ||
+        pet.rarity === "godly" ||
         !pet.pet_catalog ||
         activeExpedition?.owned_pet_id === pet.id
       ) continue;
@@ -1446,6 +1446,8 @@ async function mergePets(firstPet, secondPet, button) {
       uncommon: "rare",
       rare: "epic",
       epic: "legendary",
+      legendary: "mythical",
+      mythical: "godly",
     }[firstPet.rarity],
   );
   const petName = firstPet.pet_catalog.name;
@@ -1702,11 +1704,13 @@ function createRaritySelect(value, label) {
   select.name = "rarity";
   select.setAttribute("aria-label", label);
   for (const [rarity, rate] of [
-    ["common", "0.00003"],
-    ["uncommon", "0.00006"],
-    ["rare", "0.00009"],
-    ["epic", "0.00015"],
-    ["legendary", "0.00030"],
+    ["common", "0.003"],
+    ["uncommon", "0.006"],
+    ["rare", "0.009"],
+    ["epic", "0.015"],
+    ["legendary", "0.03"],
+    ["mythical", "0.045"],
+    ["godly", "0.06"],
   ]) {
     const option = document.createElement("option");
     option.value = rarity;
@@ -1787,7 +1791,7 @@ function validatePetValues(pet) {
   if (!["cat", "puppy", "bunny", "fox", "bear", "dragon"].includes(pet.image_key)) {
     return "Choose one of the pet pictures.";
   }
-  if (!["common", "uncommon", "rare", "epic", "legendary"].includes(pet.rarity)) {
+  if (!["common", "uncommon", "rare", "epic", "legendary", "mythical", "godly"].includes(pet.rarity)) {
     return "Choose a pet rarity.";
   }
   if (!Number.isSafeInteger(pet.price_points) || pet.price_points < 1) {

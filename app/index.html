@@ -231,7 +231,7 @@
                     <span id="idle-pets-count" class="owned-pet-count">0</span>
                   </div>
                   <p id="idle-pets-empty" class="pet-section-note">No idle pets.</p>
-                  <p class="pet-section-note">Merge two idle pets of the same species and rarity to evolve one to the next tier. Legendary pets are already at the highest tier.</p>
+                  <p class="pet-section-note">Merge two idle pets of the same species and rarity to evolve one to the next tier. Godly pets are already at the highest tier.</p>
                   <div id="idle-pets-list" class="pet-grid"></div>
                 </section>
               </section>
@@ -410,11 +410,13 @@
                         <option value="dragon">Mochi dragon</option>
                       </select>
                       <select id="pet-create-rarity" name="rarity" class="member-points-input" aria-label="Pet rarity and earning rate">
-                        <option value="common">Common — 0.00003 points/hour</option>
-                        <option value="uncommon">Uncommon — 0.00006 points/hour</option>
-                        <option value="rare">Rare — 0.00009 points/hour</option>
-                        <option value="epic">Epic — 0.00015 points/hour</option>
-                        <option value="legendary">Legendary — 0.00030 points/hour</option>
+                        <option value="common">Common — 0.003 points/hour</option>
+                        <option value="uncommon">Uncommon — 0.006 points/hour</option>
+                        <option value="rare">Rare — 0.009 points/hour</option>
+                        <option value="epic">Epic — 0.015 points/hour</option>
+                        <option value="legendary">Legendary — 0.03 points/hour</option>
+                        <option value="mythical">Mythical — 0.045 points/hour</option>
+                        <option value="godly">Godly — 0.06 points/hour</option>
                       </select>
                       <input id="pet-create-price" name="price_points" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Price in points" aria-label="Pet price in points" required />
                       <input id="pet-create-stock" name="stock" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Starting stock" aria-label="Pet starting stock" required />

@@ -198,11 +198,13 @@ function readPetValues(input: Record<string, unknown>) {
   const stock = input.stock;
   const isActive = input.is_active;
   const pointsPerHour: Record<string, number> = {
-    common: 0.00003,
-    uncommon: 0.00006,
-    rare: 0.00009,
-    epic: 0.00015,
-    legendary: 0.0003,
+    common: 0.003,
+    uncommon: 0.006,
+    rare: 0.009,
+    epic: 0.015,
+    legendary: 0.03,
+    mythical: 0.045,
+    godly: 0.06,
   };
 
   if (!name || name.length > 80) return { error: "Enter a pet name up to 80 characters." } as const;
@@ -665,7 +667,7 @@ Deno.serve(async (request) => {
             "Pet does not belong to this account",
             "Both pets must be idle before they can merge",
             "Pets must be the same species and rarity",
-            "Legendary pets cannot be merged further",
+            "Godly pets cannot be merged further",
             "MochiPoint balance limit reached",
             "Claim your pet expedition before changing this pet",
           ]);
