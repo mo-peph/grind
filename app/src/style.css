@@ -1349,8 +1349,7 @@ button:disabled {
   color: #94620a;
 }
 
-.rarity-badge--mythical,
-.rarity-badge--godly {
+.rarity-badge--mythical {
   border-color: #f97316;
   background: linear-gradient(110deg, #fff0b3, #fb923c, #ef4444, #fff0b3);
   background-size: 220% 220%;
@@ -1360,10 +1359,52 @@ button:disabled {
 }
 
 .rarity-badge--godly {
-  border-color: #dc2626;
-  background: linear-gradient(110deg, #fff5b8, #f97316, #dc2626, #fff5b8);
-  box-shadow: 0 0 11px rgb(220 38 38 / 55%);
-  animation-duration: 1.7s;
+  position: relative;
+  isolation: isolate;
+  padding-inline: 16px;
+  border-color: #c99a32;
+  background: linear-gradient(110deg, #fffbe0, #f6d46f, #fff2bd, #d9a83b, #fffbe0);
+  background-size: 240% 240%;
+  color: #62400a;
+  box-shadow: 0 0 9px rgb(214 168 48 / 55%);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 75%);
+  animation: rarity-godly-aura 2.8s ease-in-out infinite;
+}
+
+.rarity-badge--godly::before,
+.rarity-badge--godly::after {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  width: 15px;
+  height: 13px;
+  border: 1px solid #c99a32;
+  background: linear-gradient(145deg, #fffbe0, #e5bc53);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.rarity-badge--godly::before {
+  left: -7px;
+  clip-path: polygon(100% 0, 76% 32%, 100% 40%, 67% 55%, 88% 73%, 43% 72%, 0 100%, 24% 50%, 10% 12%);
+}
+
+.rarity-badge--godly::after {
+  right: -7px;
+  clip-path: polygon(0 0, 24% 32%, 0 40%, 33% 55%, 12% 73%, 57% 72%, 100% 100%, 76% 50%, 90% 12%);
+}
+
+@keyframes rarity-godly-aura {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    box-shadow: 0 0 7px rgb(214 168 48 / 45%), 0 0 14px rgb(255 230 150 / 20%);
+  }
+
+  50% {
+    background-position: 100% 50%;
+    box-shadow: 0 0 12px rgb(214 168 48 / 75%), 0 0 22px rgb(255 230 150 / 45%);
+  }
 }
 
 @keyframes rarity-flame {
