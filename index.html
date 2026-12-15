@@ -7,7 +7,7 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-Bi_xUxE2.js"></script>
+    <script type="module" crossorigin src="/grind/assets/index-DzGmRZYx.js"></script>
     <link rel="stylesheet" crossorigin href="/grind/assets/index-BMglpOtA.css">
   </head>
   <body>
@@ -404,6 +404,7 @@
                 <section id="admin-shop-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-shop-tab" hidden>
                   <section class="admin-pet-inventory" aria-labelledby="pet-inventory-title">
                     <h4 id="pet-inventory-title">Pet shop inventory</h4>
+                    <p class="pet-section-note">Set one or more currency prices. Leave unused currencies at 0.</p>
                     <form id="pet-create-form" class="pet-admin-form">
                       <input id="pet-create-name" name="name" class="member-points-input" type="text" maxlength="80" placeholder="Pet name" aria-label="New pet name" required />
                       <textarea id="pet-create-description" name="description" class="member-points-input pet-description-input" maxlength="300" placeholder="Short description (optional)" aria-label="New pet description"></textarea>
@@ -424,7 +425,9 @@
                         <option value="mythical">Mythical — 0.045 points/hour</option>
                         <option value="godly">Godly — 0.06 points/hour</option>
                       </select>
-                      <input id="pet-create-price" name="price_points" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Price in points" aria-label="Pet price in points" required />
+                      <input id="pet-create-price" name="price_points" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="MochiPoints price (0 if unused)" aria-label="Pet price in MochiPoints" />
+                      <input name="price_referral_coins" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Referral Coin price (0 if unused)" aria-label="Pet price in Referral Coins" />
+                      <input name="price_withdrawal_slips" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Withdrawal Slip price (0 if unused)" aria-label="Pet price in Withdrawal Slips" />
                       <input id="pet-create-stock" name="stock" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Starting stock" aria-label="Pet starting stock" required />
                       <label class="pet-active-toggle"><input id="pet-create-active" name="is_active" type="checkbox" checked /> Show in shop</label>
                       <button id="pet-create-button" class="member-action member-action--points" type="submit">Add pet</button>
@@ -433,12 +436,14 @@
                   </section>
                   <section class="admin-pet-inventory" aria-labelledby="shop-item-inventory-title">
                     <h4 id="shop-item-inventory-title">Other shop items</h4>
-                    <p class="pet-section-note">Choose an existing Mochipets inventory item to list below the pets. Purchases are added to the buyer’s inventory.</p>
+                    <p class="pet-section-note">Choose an existing Mochipets inventory item to list below the pets. Purchases are added to the buyer’s inventory. Set one or more currency prices; leave unused currencies at 0.</p>
                     <form id="shop-item-create-form" class="pet-admin-form">
                       <select id="shop-item-create-type" name="item_type" class="member-points-input" aria-label="Existing inventory item" required>
                         <option value="" selected disabled>Choose an existing item</option>
                       </select>
-                      <input id="shop-item-create-price" name="price_points" class="member-points-input" type="number" min="1" max="2147483647" step="1" inputmode="numeric" placeholder="Price in points" aria-label="Shop item price in MochiPoints" required />
+                      <input id="shop-item-create-price" name="price_points" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="MochiPoints price (0 if unused)" aria-label="Shop item price in MochiPoints" />
+                      <input name="price_referral_coins" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Referral Coin price (0 if unused)" aria-label="Shop item price in Referral Coins" />
+                      <input name="price_withdrawal_slips" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Withdrawal Slip price (0 if unused)" aria-label="Shop item price in Withdrawal Slips" />
                       <input id="shop-item-create-stock" name="stock" class="member-points-input" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Starting stock" aria-label="Shop item starting stock" required />
                       <label class="pet-active-toggle"><input id="shop-item-create-active" name="is_active" type="checkbox" checked /> Show in shop</label>
                       <button id="shop-item-create-button" class="member-action member-action--points" type="submit">Add shop item</button>

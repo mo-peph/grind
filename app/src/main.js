@@ -464,6 +464,30 @@ function getRarityLabel(rarity) {
   return rarity.charAt(0).toUpperCase() + rarity.slice(1);
 }
 
+function formatListingPrice(listing) {
+  const prices = [
+    [Number(listing.price_points), "MochiPoints"],
+    [Number(listing.price_referral_coins), "Referral Coins"],
+    [Number(listing.price_withdrawal_slips), "Withdrawal Slips"],
+  ];
+  return prices
+    .filter(([amount]) => amount > 0)
+    .map(([amount, currency]) => `${Number(amount).toLocaleString()} ${currency}`)
+    .join(" + ");
+}
+
+function listingPurchaseShortfall(listing) {
+  if (currentPointsBalance < Number(listing.price_points)) return "Need more MochiPoints";
+  if (currentReferralCoinBalance < Number(listing.price_referral_coins)) {
+    return "Need more Referral Coins";
+  }
+  const slips = Number(
+    inventoryItems.find((item) => item.item_type === "withdrawal_slip")?.quantity ?? 0,
+  );
+  if (slips < Number(listing.price_withdrawal_slips)) return "Need more Withdrawal Slips";
+  return "";
+}
+
 function createRarityBadge(rarity) {
   const badge = document.createElement("span");
   badge.className = `rarity-badge rarity-badge--${rarity}`;
@@ -486,7 +510,7 @@ function createShopPetCard(pet) {
   const details = document.createElement("div");
   details.className = "pet-card-meta";
   const price = document.createElement("span");
-  price.textContent = `${Number(pet.price_points).toLocaleString()} points`;
+  price.textContent = formatListingPrice(pet);
   const stock = document.createElement("span");
   stock.textContent = pet.stock > 0 ? `${pet.stock} in stock` : "Sold out";
   const rarityDetails = document.createElement("span");
@@ -500,11 +524,13 @@ function createShopPetCard(pet) {
   const buyButton = document.createElement("button");
   buyButton.className = "pet-card-button pet-card-button--buy";
   buyButton.type = "button";
-  buyButton.dataset.price = String(pet.price_points);
+  buyButton.dataset.pricePoints = String(pet.price_points);
+  buyButton.dataset.priceReferralCoins = String(pet.price_referral_coins);
+  buyButton.dataset.priceWithdrawalSlips = String(pet.price_withdrawal_slips);
   buyButton.dataset.stock = String(pet.stock);
-  buyButton.textContent =
-    pet.stock < 1 ? "Sold out" : currentPointsBalance < pet.price_points ? "Need more points" : "Buy";
-  buyButton.disabled = pet.stock < 1 || currentPointsBalance < pet.price_points;
+  const shortfall = listingPurchaseShortfall(pet);
+  buyButton.textContent = pet.stock < 1 ? "Sold out" : shortfall || "Buy";
+  buyButton.disabled = pet.stock < 1 || Boolean(shortfall);
   buyButton.addEventListener("click", () => void purchasePet(pet, buyButton));
 
   card.append(name, description, details, buyButton);
@@ -530,7 +556,7 @@ function createShopItemCard(item) {
   const details = document.createElement("div");
   details.className = "pet-card-meta";
   const price = document.createElement("span");
-  price.textContent = `${Number(item.price_points).toLocaleString()} MochiPoints`;
+  price.textContent = formatListingPrice(item);
   const stock = document.createElement("span");
   stock.textContent = item.stock > 0 ? `${item.stock} in stock` : "Sold out";
   details.append(price, stock);
@@ -538,11 +564,13 @@ function createShopItemCard(item) {
   const buyButton = document.createElement("button");
   buyButton.className = "pet-card-button shop-item-buy-button";
   buyButton.type = "button";
-  buyButton.dataset.price = String(item.price_points);
+  buyButton.dataset.pricePoints = String(item.price_points);
+  buyButton.dataset.priceReferralCoins = String(item.price_referral_coins);
+  buyButton.dataset.priceWithdrawalSlips = String(item.price_withdrawal_slips);
   buyButton.dataset.stock = String(item.stock);
-  buyButton.textContent =
-    item.stock < 1 ? "Sold out" : currentPointsBalance < item.price_points ? "Need more points" : "Buy";
-  buyButton.disabled = item.stock < 1 || currentPointsBalance < item.price_points;
+  const shortfall = listingPurchaseShortfall(item);
+  buyButton.textContent = item.stock < 1 ? "Sold out" : shortfall || "Buy";
+  buyButton.disabled = item.stock < 1 || Boolean(shortfall);
   buyButton.addEventListener("click", () => void purchaseShopItem(item, buyButton));
 
   card.append(art, name, description, details, buyButton);
@@ -615,14 +643,15 @@ function updateShopPurchaseAvailability() {
   for (const button of document.querySelectorAll(
     "#pet-shop-list .pet-card-button--buy, #shop-item-list .shop-item-buy-button",
   )) {
-    const price = Number(button.dataset.price);
     const stock = Number(button.dataset.stock);
-    button.textContent = stock < 1
-      ? "Sold out"
-      : currentPointsBalance < price
-        ? "Need more points"
-        : "Buy";
-    button.disabled = stock < 1 || currentPointsBalance < price;
+    const listing = {
+      price_points: Number(button.dataset.pricePoints),
+      price_referral_coins: Number(button.dataset.priceReferralCoins),
+      price_withdrawal_slips: Number(button.dataset.priceWithdrawalSlips),
+    };
+    const shortfall = listingPurchaseShortfall(listing);
+    button.textContent = stock < 1 ? "Sold out" : shortfall || "Buy";
+    button.disabled = stock < 1 || Boolean(shortfall);
   }
 }
 
@@ -636,17 +665,19 @@ async function purchaseShopItem(item, button) {
       itemId: item.id,
     });
     currentPointsBalance = Number(result.balance);
+    currentReferralCoinBalance = Number(result.referralCoins);
     renderPointsBalance();
-    const [shopLoaded, inventoryLoaded] = await Promise.all([
+    const [shopLoaded, inventoryLoaded, balancesLoaded] = await Promise.all([
       loadPetShop(),
       loadInventory(),
+      refreshWithdrawalBalances(shopItemStatus),
     ]);
     showStatus(
       shopItemStatus,
-      shopLoaded && inventoryLoaded
+      shopLoaded && inventoryLoaded && balancesLoaded
         ? `${result.name} added to your inventory.`
         : `${result.name} purchased, but some details did not refresh. Reload to check your shop and inventory.`,
-      shopLoaded && inventoryLoaded ? "success" : "error",
+      shopLoaded && inventoryLoaded && balancesLoaded ? "success" : "error",
     );
   } catch (error) {
     showStatus(shopItemStatus, error.message, "error");
@@ -685,14 +716,14 @@ async function loadPetShop() {
   try {
     const { data: pets, error } = await supabase
       .from("pet_catalog")
-      .select("id, name, description, image_key, rarity, points_per_hour, price_points, stock")
+      .select("id, name, description, image_key, rarity, points_per_hour, price_points, price_referral_coins, price_withdrawal_slips, stock")
       .eq("is_active", true)
       .order("price_points", { ascending: true });
     if (error) throw error;
 
     const { data: items, error: itemsError } = await supabase
       .from("shop_items")
-      .select("id, item_type, name, description, price_points, stock")
+      .select("id, item_type, name, description, price_points, price_referral_coins, price_withdrawal_slips, stock")
       .eq("is_active", true)
       .order("created_at", { ascending: true });
     if (itemsError) throw itemsError;
@@ -942,6 +973,7 @@ function renderInventory() {
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
   }
+  updateShopPurchaseAvailability();
 }
 
 function itemDescriptionForInventoryItem(item) {
@@ -1076,6 +1108,7 @@ async function refreshWithdrawalBalances(statusElement = withdrawalStatus) {
   referralCoins.textContent = `${Number(profile.referral_coins).toLocaleString()} Referral Coin${Number(profile.referral_coins) === 1 ? "" : "s"}`;
   renderPointsBalance();
   renderWithdrawalBalances();
+  updateShopPurchaseAvailability();
   return true;
 }
 
@@ -1499,9 +1532,10 @@ async function deleteInventoryItem(button = inventoryDeleteButton) {
 
 async function purchasePet(pet, button) {
   if (button.disabled) return;
+  const price = formatListingPrice(pet);
   if (
     !window.confirm(
-      `Buy ${pet.name} for ${Number(pet.price_points).toLocaleString()} MochiPoints?`,
+      `Buy ${pet.name} for ${price}?`,
     )
   ) {
     return;
@@ -1512,15 +1546,21 @@ async function purchasePet(pet, button) {
   try {
     const result = await invokeAccountAdmin({ action: "purchase", petId: pet.id });
     currentPointsBalance = Number(result.balance);
+    currentReferralCoinBalance = Number(result.referralCoins);
     renderPointsBalance();
-    const [shopLoaded, collectionLoaded] = await Promise.all([loadPetShop(), loadOwnedPets()]);
+    const [shopLoaded, collectionLoaded, inventoryLoaded, balancesLoaded] = await Promise.all([
+      loadPetShop(),
+      loadOwnedPets(),
+      loadInventory(),
+      refreshWithdrawalBalances(petShopStatus),
+    ]);
     await refreshPetEarnings();
     showStatus(
       petShopStatus,
-      shopLoaded && collectionLoaded
+      shopLoaded && collectionLoaded && inventoryLoaded && balancesLoaded
         ? `${pet.name} added to your collection.`
         : "Purchase completed, but your pet views could not refresh. Reload the page to check.",
-      shopLoaded && collectionLoaded ? "success" : "error",
+      shopLoaded && collectionLoaded && inventoryLoaded && balancesLoaded ? "success" : "error",
     );
   } catch (error) {
     showStatus(petShopStatus, error.message, "error");
@@ -1894,9 +1934,16 @@ function createAdminPetCard(pet) {
     }),
     createImageKeySelect(pet.image_key, "Pet picture"),
     createRaritySelect(pet.rarity, "Pet rarity and earning rate"),
-    createCatalogInput("number", "price_points", pet.price_points, "Price in points", {
-      required: true,
-      min: 1,
+    createCatalogInput("number", "price_points", pet.price_points, "MochiPoints price", {
+      min: 0,
+      max: 2147483647,
+    }),
+    createCatalogInput("number", "price_referral_coins", pet.price_referral_coins, "Referral Coin price", {
+      min: 0,
+      max: 2147483647,
+    }),
+    createCatalogInput("number", "price_withdrawal_slips", pet.price_withdrawal_slips, "Withdrawal Slip price", {
+      min: 0,
       max: 2147483647,
     }),
     createCatalogInput("number", "stock", pet.stock, "Stock", {
@@ -1935,7 +1982,9 @@ function getPetFormValues(form) {
     description: String(values.get("description") ?? "").trim(),
     image_key: String(values.get("image_key") ?? ""),
     rarity: String(values.get("rarity") ?? ""),
-    price_points: Number(values.get("price_points")),
+    price_points: Number(values.get("price_points") || 0),
+    price_referral_coins: Number(values.get("price_referral_coins") || 0),
+    price_withdrawal_slips: Number(values.get("price_withdrawal_slips") || 0),
     stock: Number(values.get("stock")),
     is_active: values.get("is_active") === "on",
   };
@@ -1950,8 +1999,16 @@ function validatePetValues(pet) {
   if (!["common", "uncommon", "rare", "epic", "legendary", "mythical", "godly"].includes(pet.rarity)) {
     return "Choose a pet rarity.";
   }
-  if (!Number.isSafeInteger(pet.price_points) || pet.price_points < 1) {
-    return "Pet price must be a whole number greater than zero.";
+  const prices = [
+    pet.price_points,
+    pet.price_referral_coins,
+    pet.price_withdrawal_slips,
+  ];
+  if (prices.some((price) => !Number.isSafeInteger(price) || price < 0)) {
+    return "Pet prices must be whole numbers and cannot be negative.";
+  }
+  if (prices.every((price) => price === 0)) {
+    return "Set a price in at least one currency.";
   }
   if (!Number.isSafeInteger(pet.stock) || pet.stock < 0) {
     return "Stock must be a whole number and cannot be negative.";
@@ -1999,7 +2056,9 @@ function getShopItemValues(form) {
     item_type: itemType,
     name: adminGrantableItems.find(([type]) => type === itemType)?.[1] ?? "",
     description: "",
-    price_points: Number(values.get("price_points")),
+    price_points: Number(values.get("price_points") || 0),
+    price_referral_coins: Number(values.get("price_referral_coins") || 0),
+    price_withdrawal_slips: Number(values.get("price_withdrawal_slips") || 0),
     stock: Number(values.get("stock")),
     is_active: values.get("is_active") === "on",
   };
@@ -2009,8 +2068,16 @@ function validateShopItemValues(item) {
   if (!adminGrantableItems.some(([itemType]) => itemType === item.item_type)) {
     return "Choose an existing item type.";
   }
-  if (!Number.isSafeInteger(item.price_points) || item.price_points < 1) {
-    return "Item price must be a whole number greater than zero.";
+  const prices = [
+    item.price_points,
+    item.price_referral_coins,
+    item.price_withdrawal_slips,
+  ];
+  if (prices.some((price) => !Number.isSafeInteger(price) || price < 0)) {
+    return "Item prices must be whole numbers and cannot be negative.";
+  }
+  if (prices.every((price) => price === 0)) {
+    return "Set a price in at least one currency.";
   }
   if (!Number.isSafeInteger(item.stock) || item.stock < 0) {
     return "Item stock must be a whole number and cannot be negative.";
@@ -2033,9 +2100,16 @@ function createAdminShopItemCard(item) {
   form.append(
     heading,
     itemType,
-    createCatalogInput("number", "price_points", item.price_points, "Price in MochiPoints", {
-      required: true,
-      min: 1,
+    createCatalogInput("number", "price_points", item.price_points, "MochiPoints price", {
+      min: 0,
+      max: 2147483647,
+    }),
+    createCatalogInput("number", "price_referral_coins", item.price_referral_coins, "Referral Coin price", {
+      min: 0,
+      max: 2147483647,
+    }),
+    createCatalogInput("number", "price_withdrawal_slips", item.price_withdrawal_slips, "Withdrawal Slip price", {
+      min: 0,
       max: 2147483647,
     }),
     createCatalogInput("number", "stock", item.stock, "Stock", {

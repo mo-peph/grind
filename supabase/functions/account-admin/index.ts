@@ -248,6 +248,8 @@ function readPetValues(input: Record<string, unknown>) {
   const imageKey = typeof input.image_key === "string" ? input.image_key : "";
   const rarity = typeof input.rarity === "string" ? input.rarity : "";
   const pricePoints = input.price_points;
+  const priceReferralCoins = input.price_referral_coins;
+  const priceWithdrawalSlips = input.price_withdrawal_slips;
   const stock = input.stock;
   const isActive = input.is_active;
   const pointsPerHour: Record<string, number> = {
@@ -266,8 +268,16 @@ function readPetValues(input: Record<string, unknown>) {
     return { error: "Choose one of the pet pictures." } as const;
   }
   if (!Object.hasOwn(pointsPerHour, rarity)) return { error: "Choose a pet rarity." } as const;
-  if (!Number.isSafeInteger(pricePoints) || Number(pricePoints) < 1 || Number(pricePoints) > 2147483647) {
-    return { error: "Pet price must be a whole number greater than zero." } as const;
+  const prices = [pricePoints, priceReferralCoins, priceWithdrawalSlips];
+  if (
+    prices.some((price) =>
+      !Number.isSafeInteger(price) || Number(price) < 0 || Number(price) > 2147483647
+    )
+  ) {
+    return { error: "Pet prices must be whole numbers and cannot be negative." } as const;
+  }
+  if (prices.every((price) => Number(price) === 0)) {
+    return { error: "Set a price in at least one currency." } as const;
   }
   if (!Number.isSafeInteger(stock) || Number(stock) < 0 || Number(stock) > 2147483647) {
     return { error: "Stock must be a whole number and cannot be negative." } as const;
@@ -284,6 +294,8 @@ function readPetValues(input: Record<string, unknown>) {
       rarity,
       points_per_hour: pointsPerHour[rarity],
       price_points: pricePoints,
+      price_referral_coins: priceReferralCoins,
+      price_withdrawal_slips: priceWithdrawalSlips,
       stock,
       is_active: isActive,
     },
@@ -294,16 +306,22 @@ function readShopItemValues(input: Record<string, unknown>) {
   const itemType = typeof input.item_type === "string" ? input.item_type : "";
   const name = Object.hasOwn(shopItemNames, itemType) ? shopItemNames[itemType] : "";
   const pricePoints = input.price_points;
+  const priceReferralCoins = input.price_referral_coins;
+  const priceWithdrawalSlips = input.price_withdrawal_slips;
   const stock = input.stock;
   const isActive = input.is_active;
 
   if (!name) return { error: "Choose an existing item type." } as const;
+  const prices = [pricePoints, priceReferralCoins, priceWithdrawalSlips];
   if (
-    !Number.isSafeInteger(pricePoints) ||
-    Number(pricePoints) < 1 ||
-    Number(pricePoints) > 2147483647
+    prices.some((price) =>
+      !Number.isSafeInteger(price) || Number(price) < 0 || Number(price) > 2147483647
+    )
   ) {
-    return { error: "Item price must be a whole number greater than zero." } as const;
+    return { error: "Item prices must be whole numbers and cannot be negative." } as const;
+  }
+  if (prices.every((price) => Number(price) === 0)) {
+    return { error: "Set a price in at least one currency." } as const;
   }
   if (
     !Number.isSafeInteger(stock) ||
@@ -322,6 +340,8 @@ function readShopItemValues(input: Record<string, unknown>) {
       name,
       description: shopItemDescriptions[itemType] ?? "",
       price_points: pricePoints,
+      price_referral_coins: priceReferralCoins,
+      price_withdrawal_slips: priceWithdrawalSlips,
       stock,
       is_active: isActive,
     },
@@ -431,6 +451,8 @@ Deno.serve(async (request) => {
             "Shop item is not available",
             "This item is out of stock",
             "Not enough MochiPoints",
+            "Not enough Referral Coins",
+            "Not enough Withdrawal Slips",
           ]);
           if (message) return respond(400, { error: message }, origin);
           console.error("Shop item purchase failed", error.code);
@@ -727,6 +749,8 @@ Deno.serve(async (request) => {
             "Pet is not available",
             "This pet is out of stock",
             "Not enough MochiPoints",
+            "Not enough Referral Coins",
+            "Not enough Withdrawal Slips",
           ]);
           if (message) return respond(400, { error: message }, origin);
           console.error("Pet purchase failed", error.code);
@@ -872,7 +896,7 @@ Deno.serve(async (request) => {
     if (action === "catalog_list") {
       const { data: pets, error } = await adminClient
         .from("pet_catalog")
-        .select("id, name, description, image_key, rarity, points_per_hour, price_points, stock, is_active")
+        .select("id, name, description, image_key, rarity, points_per_hour, price_points, price_referral_coins, price_withdrawal_slips, stock, is_active")
         .eq("hatch_only", false)
         .order("created_at", { ascending: true })
         .limit(250);
@@ -915,7 +939,7 @@ Deno.serve(async (request) => {
     if (action === "shop_items_list") {
       const { data: items, error } = await adminClient
         .from("shop_items")
-        .select("id, item_type, name, description, price_points, stock, is_active")
+        .select("id, item_type, name, description, price_points, price_referral_coins, price_withdrawal_slips, stock, is_active")
         .not("item_type", "is", null)
         .order("created_at", { ascending: true })
         .limit(250);
