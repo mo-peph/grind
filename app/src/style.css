@@ -392,6 +392,55 @@ button {
   margin: 0;
 }
 
+.payment-methods {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+  margin-top: 4px;
+}
+
+.payment-methods h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.payment-method-list {
+  display: grid;
+  gap: 10px;
+}
+
+.payment-method {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #f0e2d9;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.payment-method figcaption {
+  color: #5a494e;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.payment-method a {
+  display: block;
+  max-width: 280px;
+  line-height: 0;
+}
+
+.payment-method img {
+  display: block;
+  width: 100%;
+  max-height: 430px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
 .proof-upload-form {
   display: grid;
   width: 100%;

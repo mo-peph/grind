@@ -112,11 +112,35 @@
               <div class="account-avatar" aria-hidden="true">♡</div>
               <h3 id="pending-title">Your account is awaiting approval</h3>
               <p id="pending-email" class="account-email"></p>
-              <p class="pet-section-note">An admin needs to approve your account before you can enter. You can optionally attach proof of payment for the admin to review.</p>
+              <p class="pet-section-note">An admin needs to approve your account before you can enter. Choose a payment method below, then upload your receipt for the admin to review.</p>
+              <section class="payment-methods" aria-labelledby="payment-methods-title">
+                <h4 id="payment-methods-title">Payment methods</h4>
+                <p class="pet-section-note">Scan one of these QR codes to pay. Transfer fees may apply.</p>
+                <div class="payment-method-list">
+                  <figure class="payment-method">
+                    <figcaption>GCash</figcaption>
+                    <a href="%BASE_URL%assets/payment-qr/gcash.png" target="_blank" rel="noreferrer" aria-label="Open the GCash payment QR code">
+                      <img src="%BASE_URL%assets/payment-qr/gcash.png" alt="GCash payment QR code" />
+                    </a>
+                  </figure>
+                  <figure class="payment-method">
+                    <figcaption>Metrobank</figcaption>
+                    <a href="%BASE_URL%assets/payment-qr/metrobank.png" target="_blank" rel="noreferrer" aria-label="Open the Metrobank payment QR code">
+                      <img src="%BASE_URL%assets/payment-qr/metrobank.png" alt="Metrobank InstaPay payment QR code" />
+                    </a>
+                  </figure>
+                  <figure class="payment-method">
+                    <figcaption>GoTyme</figcaption>
+                    <a href="%BASE_URL%assets/payment-qr/gotyme.png" target="_blank" rel="noreferrer" aria-label="Open the GoTyme payment QR code">
+                      <img src="%BASE_URL%assets/payment-qr/gotyme.png" alt="GoTyme Bank InstaPay payment QR code" />
+                    </a>
+                  </figure>
+                </div>
+              </section>
               <form id="proof-upload-form" class="proof-upload-form">
-                <label for="proof-file">Payment proof (optional)</label>
+                <label for="proof-file">Upload payment receipt</label>
                 <input id="proof-file" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
-                <p class="pet-section-note">JPG, PNG, WebP, or PDF. Maximum file size: 5 MB.</p>
+                <p class="pet-section-note">After paying, upload a screenshot or receipt: JPG, PNG, WebP, or PDF, up to 5 MB.</p>
                 <p id="proof-upload-status" class="status" role="status" aria-live="polite"></p>
                 <button id="proof-upload-button" class="primary-button" type="submit">Upload proof</button>
               </form>
