@@ -53,7 +53,7 @@ After the shop items migration, run `supabase/migrations/20261215140000_pet_tier
 
 After the shop items and pet tiers migrations, run `supabase/migrations/20261215150000_existing_shop_items.sql` and redeploy `account-admin`. This changes shop listings to use existing inventory item types, preserves old custom-item inventory so it can be deleted, and allows admins to grant Withdrawal Slips.
 
-After the existing shop items migration, run `supabase/migrations/20261215160000_special_items.sql` and redeploy `account-admin`. Admins can add Syringes and Mochi Buns to the existing-item Shop or grant them directly. A Syringe and Common Egg hatch a random active pet instantly: SSS gives Godly, S Mythical, A Epic, B Rare, C Uncommon, and D Common. A Mochi Bun doubles one selected active pet’s earnings for 20 minutes; using another on that pet extends the boost. Boosted earnings are accrued by elapsed time, and normal incubation continues to work.
+After the existing shop items migration, run `supabase/migrations/20261215160000_special_items.sql` and redeploy `account-admin`. Admins can add Syringes and Mochi Buns to the existing-item Shop or grant them directly. A Syringe and Common Egg hatch a random pet of the syringe’s rarity: SSS gives Godly, S Mythical, A Epic, B Rare, C Uncommon, and D Common. A Mochi Bun doubles one selected active pet’s earnings for 20 minutes; using another on that pet extends the boost. Boosted earnings are accrued by elapsed time, and normal incubation continues to work. Then run `supabase/migrations/20261215170000_hatch_from_full_catalog.sql`; egg hatching and Referred Gift Boxes can select from the full pet catalog, regardless of whether a pet is listed in the Shop.
 
 ## Game items, expeditions, and eggs
 
