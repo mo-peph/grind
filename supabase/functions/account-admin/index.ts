@@ -584,7 +584,54 @@ Deno.serve(async (request) => {
           console.error("World Boss action failed", error.code);
           return respond(500, { error: "Could not update the World Boss." }, origin);
         }
-        return respond(200, data as Record<string, unknown>, origin);
+        const bossState = data as Record<string, unknown>;
+        const weekStart = bossState.weekStartsAt;
+        if (typeof weekStart !== "string") {
+          console.error("World Boss returned an invalid week start");
+          return respond(500, { error: "Could not update the World Boss." }, origin);
+        }
+
+        const { data: participants, error: participantsError } = await adminClient
+          .from("world_boss_participants")
+          .select("profile_id, pet_name, pet_rarity, total_damage")
+          .eq("week_start", weekStart)
+          .order("total_damage", { ascending: false })
+          .order("profile_id")
+          .limit(3);
+        if (participantsError) {
+          console.error("World Boss leaderboard lookup failed", participantsError.code);
+          return respond(500, { error: "Could not load the World Boss leaderboard." }, origin);
+        }
+
+        const participantIds = [
+          ...new Set([user.userId, ...(participants ?? []).map((participant) => participant.profile_id)]),
+        ];
+        const { data: profiles, error: profilesError } = await adminClient
+          .from("profiles")
+          .select("id, nickname")
+          .in("id", participantIds);
+        if (profilesError) {
+          console.error("World Boss nickname lookup failed", profilesError.code);
+          return respond(500, { error: "Could not load World Boss nicknames." }, origin);
+        }
+        const nicknameByProfileId = new Map(
+          (profiles ?? []).map((profile) => [profile.id, profile.nickname]),
+        );
+        const leaderboard = (participants ?? []).map((participant) => ({
+          nickname: nicknameByProfileId.get(participant.profile_id) ?? "Mochipets member",
+          petName: participant.pet_name,
+          rarity: participant.pet_rarity,
+          damage: participant.total_damage,
+        }));
+        return respond(
+          200,
+          {
+            ...bossState,
+            nickname: nicknameByProfileId.get(user.userId) ?? null,
+            leaderboard,
+          },
+          origin,
+        );
       }
 
       if (action === "delete_inventory_item") {

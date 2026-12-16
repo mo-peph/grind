@@ -364,6 +364,10 @@ button {
   gap: 9px;
 }
 
+#nickname-field[hidden] {
+  display: none;
+}
+
 .pending-view {
   display: grid;
 }

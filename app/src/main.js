@@ -37,8 +37,11 @@ const registerTab = document.querySelector("#register-tab");
 const passwordInput = document.querySelector("#password");
 const passwordHelp = document.querySelector("#password-help");
 const togglePasswordButton = document.querySelector("#toggle-password");
+const nicknameField = document.querySelector("#nickname-field");
+const nicknameInput = document.querySelector("#nickname");
 const emailInput = document.querySelector("#email");
 const accountEmail = document.querySelector("#account-email");
+const accountGreeting = document.querySelector("#account-greeting");
 const accountPoints = document.querySelector("#account-points");
 const accountReferralCoins = document.querySelector("#account-referral-coins");
 const signoutButton = document.querySelector("#signout-button");
@@ -274,6 +277,9 @@ function setMode(nextMode) {
   passwordInput.minLength = registering ? 8 : 1;
   passwordInput.placeholder = registering ? "Choose a password" : "Enter your password";
   passwordHelp.hidden = !registering;
+  nicknameField.hidden = !registering;
+  nicknameInput.required = registering;
+  nicknameInput.disabled = !registering;
   showStatus(authStatus, "");
 }
 
@@ -368,7 +374,7 @@ async function renderSession(session) {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("status, role, points_balance, referral_code, referral_coins")
+    .select("status, role, points_balance, referral_code, referral_coins, nickname")
     .eq("id", session.user.id)
     .maybeSingle();
 
@@ -400,6 +406,9 @@ async function renderSession(session) {
 
   accountView.hidden = false;
   document.querySelector("#withdrawal-tab").hidden = false;
+  accountGreeting.textContent = profile.nickname
+    ? `Welcome home, ${profile.nickname}!`
+    : "You’re home!";
   document.querySelector("#page-title").textContent = "Welcome back!";
   pageSubtitle.textContent = "Sign in to visit your Mochipets home.";
   currentPointsBalance = Number(profile.points_balance);
@@ -1375,7 +1384,7 @@ function renderWorldBoss() {
   for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
     const row = document.createElement("li");
     const pet = document.createElement("span");
-    pet.textContent = `${contributor.petName} · ${contributor.rarity}`;
+    pet.textContent = `${contributor.nickname}'s ${contributor.petName} · ${contributor.rarity}`;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(contributor.damage).toLocaleString()} dmg`;
     row.append(pet, damage);
@@ -2889,6 +2898,7 @@ authForm.addEventListener("submit", async (event) => {
 
   const email = emailInput.value.trim();
   const password = passwordInput.value;
+  const nickname = nicknameInput.value.trim();
 
   try {
     if (mode === "register") {
@@ -2899,7 +2909,10 @@ authForm.addEventListener("submit", async (event) => {
         password,
         options: {
           emailRedirectTo,
-          data: referralCode ? { referral_code: referralCode } : {},
+          data: {
+            ...(referralCode ? { referral_code: referralCode } : {}),
+            nickname,
+          },
         },
       });
 
