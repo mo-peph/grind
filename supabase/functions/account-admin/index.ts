@@ -407,6 +407,8 @@ Deno.serve(async (request) => {
       action === "collect_earnings" ||
       action === "open_gift" ||
       action === "open_welcome_gift" ||
+      action === "world_boss_state" ||
+      action === "join_world_boss" ||
       action === "delete_inventory_item" ||
       action === "craft_item" ||
       action === "care_pet" ||
@@ -555,6 +557,31 @@ Deno.serve(async (request) => {
           if (message) return respond(400, { error: message }, origin);
           console.error("Welcome gift box opening failed", error.code);
           return respond(500, { error: "Could not open the Welcome Gift Box." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
+
+      if (action === "world_boss_state" || action === "join_world_boss") {
+        const ownedPetId = input.ownedPetId;
+        if (action === "join_world_boss" && !isUuid(ownedPetId)) {
+          return respond(400, { error: "Choose an active pet for the World Boss." }, origin);
+        }
+        const { data, error } = await adminClient.rpc(
+          action === "world_boss_state" ? "world_boss_state" : "join_world_boss",
+          action === "world_boss_state"
+            ? { p_user_id: user.userId }
+            : { p_user_id: user.userId, p_owned_pet_id: ownedPetId },
+        );
+        if (error) {
+          const message = petActionError(error, [
+            "Approved account required",
+            "Choose an active pet for the World Boss",
+            "You already joined this week's World Boss",
+            "The World Boss has already been defeated",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("World Boss action failed", error.code);
+          return respond(500, { error: "Could not update the World Boss." }, origin);
         }
         return respond(200, data as Record<string, unknown>, origin);
       }

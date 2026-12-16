@@ -87,6 +87,11 @@ const incubatorChoice = document.querySelector("#incubator-choice");
 const expeditionPetSelect = document.querySelector("#expedition-pet-select");
 const expeditionAction = document.querySelector("#expedition-action");
 const expeditionStatus = document.querySelector("#expedition-status");
+const worldBossPetSelect = document.querySelector("#world-boss-pet-select");
+const worldBossAction = document.querySelector("#world-boss-action");
+const worldBossStatus = document.querySelector("#world-boss-status");
+const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
+const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
 const incubationStatus = document.querySelector("#incubation-status");
 const hatchEggButton = document.querySelector("#hatch-egg-button");
 const craftingRecipes = document.querySelector("#crafting-recipes");
@@ -139,6 +144,7 @@ for (const tab of adminSectionTabs) {
 inventoryUseButton.addEventListener("click", () => void useSelectedInventoryItem());
 inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem());
 expeditionAction.addEventListener("click", () => void handleExpeditionAction());
+worldBossAction.addEventListener("click", () => void joinWorldBoss());
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
 
 let mode = "login";
@@ -158,9 +164,11 @@ let ownedPetCache = [];
 let activeExpedition = null;
 let activeIncubation = null;
 let equippedDecor = [];
+let worldBossState = null;
 
 const gameItemDefinitions = {
   welcome_gift_box: { category: "boxes", glyph: "🎁" },
+  mochi_boss_coin: { category: "special", glyph: "🪙" },
   egg_shell: { category: "materials", glyph: "🥚" },
   soft_leaf: { category: "materials", glyph: "🍃" },
   cotton_boll: { category: "materials", glyph: "☁️" },
@@ -321,6 +329,7 @@ function renderSignedOut() {
   activeExpedition = null;
   activeIncubation = null;
   equippedDecor = [];
+  worldBossState = null;
   if (earningsTimer !== null) {
     window.clearInterval(earningsTimer);
     earningsTimer = null;
@@ -408,10 +417,13 @@ async function renderSession(session) {
   await loadWithdrawalData();
   await loadOwnedPets();
   if (renderId !== sessionRenderId) return;
+  await loadWorldBoss();
+  if (renderId !== sessionRenderId) return;
   await refreshPetEarnings(session.user.id);
   if (renderId !== sessionRenderId) return;
   earningsTimer = window.setInterval(() => {
     void refreshPetEarnings(session.user.id);
+    void loadWorldBoss();
     renderGameActivityTimers();
   }, 60_000);
   if (profile.role === "admin") {
@@ -809,6 +821,7 @@ async function loadOwnedPets() {
     if (error) throw error;
 
     ownedPetCache = ownedPets ?? [];
+    renderWorldBoss();
     const activePets = (ownedPets ?? []).filter((pet) => pet.is_active);
     const idlePets = (ownedPets ?? []).filter((pet) => !pet.is_active);
     const mergePartners = new Map();
@@ -1303,6 +1316,111 @@ function renderGameFeatures() {
   }
 
   renderHomeDecor();
+}
+
+function renderWorldBoss() {
+  const activePets = ownedPetCache.filter((pet) => pet.is_active);
+  const previouslySelected = worldBossPetSelect.value;
+  worldBossPetSelect.replaceChildren();
+
+  if (!activePets.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "Activate a pet first";
+    worldBossPetSelect.append(option);
+  } else {
+    for (const pet of activePets) {
+      const option = document.createElement("option");
+      option.value = pet.id;
+      option.textContent = `${pet.pet_catalog?.name ?? "Mochipet"} · ${pet.rarity}`;
+      worldBossPetSelect.append(option);
+    }
+    if (activePets.some((pet) => pet.id === previouslySelected)) {
+      worldBossPetSelect.value = previouslySelected;
+    }
+  }
+
+  const state = worldBossState;
+  const maxHp = Number(state?.maxHp) || 0;
+  const currentHp = Number(state?.currentHp) || 0;
+  const healthPercent = maxHp > 0 ? Math.min(100, Math.max(0, currentHp / maxHp * 100)) : 0;
+  worldBossHealthBar.style.width = `${healthPercent}%`;
+  worldBossHealthBar.parentElement?.setAttribute("aria-valuenow", String(Math.round(healthPercent)));
+
+  if (!state) {
+    worldBossAction.disabled = true;
+    return;
+  }
+
+  const resetAt = new Date(state.resetsAt).toLocaleString();
+  const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
+  if (state.defeated) {
+    worldBossStatus.textContent = state.rewardPoints > 0
+      ? `Boss defeated! You placed #${state.rank} and won ${Number(state.rewardPoints).toLocaleString()} MochiPoints${state.bossCoinAwarded ? " plus a Mochi Boss Coin" : ""}. ${hpText}`
+      : state.rank
+        ? `Boss defeated. You placed #${state.rank}; only the top 3 damage contributors are rewarded. ${hpText}`
+        : `The World Boss was defeated. Join next week to compete for the top 3 rewards. ${hpText}`;
+  } else if (state.joined) {
+    worldBossStatus.textContent = `${hpText} · Your ${state.petName} has dealt ${Number(state.userDamage).toLocaleString()} damage. Your pet will keep fighting until the boss falls or resets.`;
+  } else {
+    worldBossStatus.textContent = `${hpText} · Join with one active pet. Top rewards: 500 / 250 / 100 MochiPoints; each has a 10% Boss Coin chance.`;
+  }
+
+  worldBossPetSelect.disabled = state.joined || state.defeated || activePets.length === 0;
+  worldBossAction.hidden = state.defeated || state.joined;
+  worldBossAction.disabled = state.joined || state.defeated || activePets.length === 0;
+  worldBossAction.textContent = state.joined ? "Pet is fighting" : "Join the fight";
+
+  worldBossLeaderboard.replaceChildren();
+  for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
+    const row = document.createElement("li");
+    const pet = document.createElement("span");
+    pet.textContent = `${contributor.petName} · ${contributor.rarity}`;
+    const damage = document.createElement("strong");
+    damage.textContent = `${Number(contributor.damage).toLocaleString()} dmg`;
+    row.append(pet, damage);
+    worldBossLeaderboard.append(row);
+  }
+  if (!state.leaderboard?.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "No challengers yet.";
+    worldBossLeaderboard.append(empty);
+  }
+}
+
+async function loadWorldBoss() {
+  if (!supabase || !signedInUserId) return false;
+  try {
+    const previousReward = Number(worldBossState?.rewardPoints) || 0;
+    worldBossState = await invokeAccountAdmin({ action: "world_boss_state" });
+    renderWorldBoss();
+    if (Number(worldBossState.rewardPoints) > previousReward) {
+      await Promise.all([
+        refreshWithdrawalBalances(withdrawalStatus),
+        loadInventory(),
+      ]);
+    }
+    return true;
+  } catch (error) {
+    worldBossStatus.textContent = `Could not load the World Boss: ${error.message}`;
+    return false;
+  }
+}
+
+async function joinWorldBoss() {
+  if (worldBossAction.disabled || !worldBossPetSelect.value) return;
+  worldBossAction.disabled = true;
+  worldBossStatus.textContent = "Sending your pet into battle…";
+  try {
+    worldBossState = await invokeAccountAdmin({
+      action: "join_world_boss",
+      ownedPetId: worldBossPetSelect.value,
+    });
+    renderWorldBoss();
+  } catch (error) {
+    worldBossStatus.textContent = error.message;
+    await loadWorldBoss();
+  }
 }
 
 function renderGameActivityTimers() {

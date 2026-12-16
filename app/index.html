@@ -334,6 +334,19 @@
             <div id="activities-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="activities-tab" hidden>
               <section class="pet-section" aria-label="Mochipets activities">
                 <div class="gameplay-grid">
+                  <section class="gameplay-card gameplay-card--wide" aria-labelledby="world-boss-title">
+                    <h3 id="world-boss-title">World Boss</h3>
+                    <p class="pet-section-note">Team up across Mochipets! Send one active pet to battle this week’s shared boss. Top 3 damage dealers win 500, 250, and 100 MochiPoints, with a 10% chance each to find a Mochi Boss Coin.</p>
+                    <div class="world-boss-health" role="progressbar" aria-label="World Boss health" aria-valuemin="0" aria-valuemax="100">
+                      <span id="world-boss-health-bar"></span>
+                    </div>
+                    <p id="world-boss-status" class="pet-section-note" role="status" aria-live="polite">Loading World Boss…</p>
+                    <label class="gameplay-field">Choose an active pet
+                      <select id="world-boss-pet-select" class="member-points-input"></select>
+                    </label>
+                    <button id="world-boss-action" class="inventory-action inventory-action--use" type="button" disabled>Join the fight</button>
+                    <ol id="world-boss-leaderboard" class="world-boss-leaderboard" aria-label="Top World Boss damage contributors"></ol>
+                  </section>
                   <section class="gameplay-card" aria-labelledby="expedition-title">
                     <h3 id="expedition-title">Pet Expeditions</h3>
                     <p class="pet-section-note">Send one idle Mochipet exploring for four hours. Every trip brings back an egg shell and crafting materials; Moon Crystals are rare finds.</p>
