@@ -468,6 +468,19 @@ function formatPetRate(rate) {
   return Number(rate).toFixed(5);
 }
 
+function getPetLevel(level) {
+  return Math.max(1, Math.min(50, Number(level) || 1));
+}
+
+function getPetXpRequired(level) {
+  return level >= 50 ? 0 : 100 + (getPetLevel(level) - 1) * 25;
+}
+
+function getEffectivePetRate(pet) {
+  const level = getPetLevel(pet.level);
+  return Number(pet.points_per_hour) * (1 + (level - 1) * 0.05);
+}
+
 function getRarityLabel(rarity) {
   return rarity.charAt(0).toUpperCase() + rarity.slice(1);
 }
@@ -600,9 +613,27 @@ function createOwnedPetCard(ownedPet, mergePartner = null) {
   const name = document.createElement("h4");
   name.textContent = pet.name;
 
+  const level = getPetLevel(ownedPet.level);
+  const xp = Number(ownedPet.xp) || 0;
+  const xpRequired = getPetXpRequired(level);
+  const levelDescription = document.createElement("p");
+  levelDescription.className = "pet-card-description pet-card-level";
+  levelDescription.textContent = level >= 50
+    ? "Level 50 · Max level"
+    : `Level ${level} · ${xp}/${xpRequired} XP`;
+
   const description = document.createElement("p");
   description.className = "pet-card-description";
-  description.textContent = `${isExploring ? "Exploring" : ownedPet.is_active ? "Active" : "Idle"} · ${formatPetRate(ownedPet.points_per_hour)} points/hour · Affection ${ownedPet.affection ?? 0}/100`;
+  description.textContent = `${isExploring ? "Exploring" : ownedPet.is_active ? "Active" : "Idle"} · ${formatPetRate(getEffectivePetRate(ownedPet))} points/hour · Affection ${ownedPet.affection ?? 0}/100`;
+  if (level < 50) {
+    const progress = document.createElement("div");
+    progress.className = "pet-level-progress";
+    progress.setAttribute("aria-label", `Level ${level} progress`);
+    const progressBar = document.createElement("span");
+    progressBar.style.width = `${Math.min(100, Math.max(0, xp / xpRequired * 100))}%`;
+    progress.append(progressBar);
+    card.append(progress);
+  }
   if (ownedPet.earnings_boost_until && new Date(ownedPet.earnings_boost_until) > new Date()) {
     const boostStatus = document.createElement("p");
     boostStatus.className = "pet-card-description";
@@ -635,7 +666,7 @@ function createOwnedPetCard(ownedPet, mergePartner = null) {
   sellButton.disabled = isExploring;
   sellButton.addEventListener("click", () => void sellPet(ownedPet, sellButton));
 
-  card.append(name, description, activateButton, sellButton);
+  card.append(name, levelDescription, description, activateButton, sellButton);
   if (mergePartner) {
     const mergeButton = document.createElement("button");
     mergeButton.className = "pet-card-button pet-card-button--merge";
@@ -705,11 +736,15 @@ async function refreshPetEarnings(userId = signedInUserId) {
     renderPointsBalance();
     updateShopPurchaseAvailability();
     const earned = Number(result.earned);
+    const levelUps = Number(result.levelUps) || 0;
     petEarningsStatus.textContent = earned > 0
-      ? `${earned.toLocaleString()} MochiPoints earned from active pets.`
+      ? `${earned.toLocaleString()} MochiPoints earned from active pets.${levelUps > 0 ? ` ${levelUps} pet level${levelUps === 1 ? "" : "s"} gained!` : ""}`
       : activePetCount > 0
-        ? "Active pets earn passively, including while you are away. Fractional points are saved."
+        ? levelUps > 0
+          ? `Active pets gained ${levelUps} level${levelUps === 1 ? "" : "s"} while earning!`
+          : "Active pets earn passively, including while you are away. Fractional points are saved."
         : "Activate pets to start passive MochiPoint earnings.";
+    if (levelUps > 0) await loadOwnedPets();
     return true;
   } catch (error) {
     petEarningsStatus.textContent = `Could not update passive earnings: ${error.message}`;
@@ -768,7 +803,7 @@ async function loadOwnedPets() {
   try {
     const { data: ownedPets, error } = await supabase
       .from("owned_pets")
-      .select("id, is_active, purchased_at, rarity, points_per_hour, earnings_boost_until, affection, pet_catalog(name, description, image_key, price_points)")
+      .select("id, is_active, purchased_at, rarity, points_per_hour, earnings_boost_until, affection, level, xp, pet_catalog(name, description, image_key, price_points)")
       .eq("profile_id", signedInUserId)
       .order("purchased_at", { ascending: false });
     if (error) throw error;

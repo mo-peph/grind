@@ -1307,6 +1307,26 @@ button:disabled {
   font-size: 0.7rem;
 }
 
+.pet-card-level {
+  min-height: 0;
+  color: #a36e78;
+  font-weight: 850;
+}
+
+.pet-level-progress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eee2dc;
+}
+
+.pet-level-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d79aa1, #f2b86b);
+}
+
 .rarity-badge {
   display: inline-flex;
   width: fit-content;
