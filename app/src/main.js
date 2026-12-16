@@ -337,6 +337,8 @@ function renderSignedOut() {
   activeIncubation = null;
   equippedDecor = [];
   worldBossState = null;
+  worldBossAnnouncement.hidden = true;
+  document.body.classList.remove("has-world-boss-announcement");
   if (earningsTimer !== null) {
     window.clearInterval(earningsTimer);
     earningsTimer = null;
@@ -1359,11 +1361,13 @@ function renderWorldBoss() {
 
   if (!state) {
     worldBossAnnouncement.hidden = true;
+    document.body.classList.remove("has-world-boss-announcement");
     worldBossAction.disabled = true;
     return;
   }
 
   worldBossAnnouncement.hidden = state.defeated;
+  document.body.classList.toggle("has-world-boss-announcement", !state.defeated);
   const resetAt = new Date(state.resetsAt).toLocaleString();
   const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
   if (state.defeated) {
