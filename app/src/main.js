@@ -270,6 +270,7 @@ const craftingRecipeDefinitions = [
 
 const adminGrantableItems = [
   ["referred_common_gift_box", "Referred Gift Box"],
+  ["welcome_gift_box", "Welcome Gift Box"],
   ["egg_shell", "Egg Shell"],
   ["soft_leaf", "Soft Leaf"],
   ["cotton_boll", "Cotton Boll"],
@@ -286,6 +287,8 @@ const adminGrantableItems = [
   ["decor_plush_toy", "Plush Toy"],
   ["decor_star_lamp", "Star Lamp"],
   ["withdrawal_slip", "Withdrawal Slip"],
+  ["revive_pill", "Revive Pill"],
+  ["mochi_boss_coin", "Mochi Boss Coin"],
   ["syringe_sss", "Syringe (SSS)"],
   ["syringe_s", "Syringe (S)"],
   ["syringe_a", "Syringe (A)"],

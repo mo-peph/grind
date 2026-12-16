@@ -18,6 +18,7 @@ const allowedOrigins = new Set([
 ]);
 const shopItemNames: Record<string, string> = {
   referred_common_gift_box: "Referred Gift Box",
+  welcome_gift_box: "Welcome Gift Box",
   egg_shell: "Egg Shell",
   soft_leaf: "Soft Leaf",
   cotton_boll: "Cotton Boll",
@@ -42,9 +43,11 @@ const shopItemNames: Record<string, string> = {
   syringe_d: "Syringe (D)",
   mochi_bun: "Mochi Bun",
   revive_pill: "Revive Pill",
+  mochi_boss_coin: "Mochi Boss Coin",
 };
 const shopItemDescriptions: Record<string, string> = {
   referred_common_gift_box: "Random common pet when open",
+  welcome_gift_box: "Contains a Common Egg, an A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and 2 random Common pets.",
   egg_shell: "A sturdy shell fragment. Collect three to craft a Common Egg.",
   soft_leaf: "Found on a Mochipet expedition.",
   cotton_boll: "Found on a Mochipet expedition.",
@@ -69,6 +72,7 @@ const shopItemDescriptions: Record<string, string> = {
   syringe_d: "Instantly hatch a Common Egg into a random Common pet.",
   mochi_bun: "Double one active pet's earnings for 20 minutes.",
   revive_pill: "Revives a fainted World Boss pet to full HP. Use it from the raid screen.",
+  mochi_boss_coin: "A collectible reward earned from World Boss rankings.",
 };
 
 const adminClient =
@@ -1375,6 +1379,7 @@ Deno.serve(async (request) => {
       const quantity = typeof input.quantity === "number" ? input.quantity : Number.NaN;
       const grantableItems = new Set([
         "referred_common_gift_box",
+        "welcome_gift_box",
         "egg_shell",
         "soft_leaf",
         "cotton_boll",
@@ -1391,6 +1396,8 @@ Deno.serve(async (request) => {
         "decor_plush_toy",
         "decor_star_lamp",
         "withdrawal_slip",
+        "revive_pill",
+        "mochi_boss_coin",
         "syringe_sss",
         "syringe_s",
         "syringe_a",
