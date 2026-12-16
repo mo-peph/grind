@@ -9,6 +9,7 @@ const allowedOrigins = new Set([
   "https://mope-ph.github.io",
   "https://mopets-ph.github.io",
   "https://mochi-petsph.github.io",
+  "https://mochipets-ph.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:4173",
