@@ -160,6 +160,7 @@ let activeIncubation = null;
 let equippedDecor = [];
 
 const gameItemDefinitions = {
+  welcome_gift_box: { category: "boxes", glyph: "🎁" },
   egg_shell: { category: "materials", glyph: "🥚" },
   soft_leaf: { category: "materials", glyph: "🍃" },
   cotton_boll: { category: "materials", glyph: "☁️" },
@@ -931,8 +932,11 @@ function renderInventory() {
   };
   const isSyringe = Object.hasOwn(syringeRarities, itemType);
   const isMochiBun = itemType === "mochi_bun";
-  const isUsable = itemType === "referred_common_gift_box" || isCareItem || isDecorItem ||
-    isEgg || isSyringe || isMochiBun;
+  const isGiftBox = itemType === "welcome_gift_box" ||
+    itemType === "referred_common_gift_box";
+  const isUsable = itemType === "referred_common_gift_box" ||
+    itemType === "welcome_gift_box" || isCareItem || isDecorItem || isEgg || isSyringe ||
+    isMochiBun;
   carePetOption.hidden = !isCareItem;
   incubatorOption.hidden = !isEgg;
   boostPetOption.hidden = !isMochiBun;
@@ -957,6 +961,8 @@ function renderInventory() {
   populateBoostPetOptions();
   inventoryUseButton.textContent = isEgg
     ? "Start incubation"
+    : isGiftBox
+      ? "Open gift box"
     : isSyringe
       ? `Hatch ${syringeRarities[itemType]} pet`
       : isMochiBun
@@ -987,6 +993,9 @@ function itemDescriptionForInventoryItem(item) {
   if (!item) return "Choose an item from your bag to see its details.";
   if (item.item_type === "common_egg") {
     return "Use an incubator to hatch a random Common pet over time, or use a Syringe to hatch one instantly at its tier.";
+  }
+  if (item.item_type === "welcome_gift_box") {
+    return "Open for 1 Common Egg, 1 A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and 2 random Common pets.";
   }
   return item.description;
 }
@@ -1406,6 +1415,8 @@ async function useSelectedInventoryItem() {
   if (!item) return;
   if (item.item_type === "referred_common_gift_box") {
     await useReferredGiftBox();
+  } else if (item.item_type === "welcome_gift_box") {
+    await useWelcomeGiftBox();
   } else if (item.item_type === "common_egg") {
     await startEggIncubation();
   } else if (item.item_type.startsWith("syringe_")) {
@@ -1510,6 +1521,35 @@ async function useReferredGiftBox(button = inventoryUseButton) {
   } catch (error) {
     inventoryStatus.textContent = error.message;
     button.disabled = false;
+  }
+}
+
+async function useWelcomeGiftBox(button = inventoryUseButton) {
+  if (button.disabled) return;
+  if (
+    !window.confirm(
+      "Open your Welcome Gift Box for 1 Common Egg, 1 A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and 2 random Common pets?",
+    )
+  ) return;
+
+  button.disabled = true;
+  inventoryStatus.textContent = "Opening Welcome Gift Box…";
+  try {
+    const result = await invokeAccountAdmin({ action: "open_welcome_gift" });
+    const [inventoryLoaded, petsLoaded] = await Promise.all([
+      loadInventory(),
+      loadOwnedPets(),
+      loadGameFeatures(),
+    ]);
+    await refreshPetEarnings();
+    inventoryStatus.textContent = inventoryLoaded && petsLoaded
+      ? `Welcome Gift Box opened! You received 1 Common Egg, 1 A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and ${result.pets.length} random Common pets.`
+      : "Welcome Gift Box opened, but some details did not refresh. Reload to check your inventory and pets.";
+  } catch (error) {
+    inventoryStatus.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    renderInventory();
   }
 }
 
@@ -2478,9 +2518,13 @@ async function updateMember(member, action, button) {
       action === "delete"
         ? "Account permanently deleted."
         : action === "approve"
-          ? result.approvalBonus?.awarded
-            ? `Account approved. ${Number(result.approvalBonus.amount).toLocaleString()} MochiPoints awarded.`
-            : "Account approved. The approval bonus was already awarded."
+          ? result.approvalBonus?.awarded && result.welcomeGift?.awarded
+            ? `Account approved. ${Number(result.approvalBonus.amount).toLocaleString()} MochiPoints and a Welcome Gift Box awarded.`
+            : result.approvalBonus?.awarded
+              ? `Account approved. ${Number(result.approvalBonus.amount).toLocaleString()} MochiPoints awarded; the Welcome Gift Box was already awarded.`
+              : result.welcomeGift?.awarded
+                ? "Account approved and a Welcome Gift Box sent. The MochiPoints bonus was already awarded."
+                : "Account approved. The MochiPoints bonus and Welcome Gift Box were already awarded."
           : "Account updated.",
       "success",
     );

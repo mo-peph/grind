@@ -406,6 +406,7 @@ Deno.serve(async (request) => {
       action === "sell" ||
       action === "collect_earnings" ||
       action === "open_gift" ||
+      action === "open_welcome_gift" ||
       action === "delete_inventory_item" ||
       action === "craft_item" ||
       action === "care_pet" ||
@@ -537,6 +538,23 @@ Deno.serve(async (request) => {
           if (message) return respond(400, { error: message }, origin);
           console.error("Gift box opening failed", error.code);
           return respond(500, { error: "Could not open the gift box." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
+
+      if (action === "open_welcome_gift") {
+        const { data, error } = await adminClient.rpc("open_welcome_gift_box", {
+          p_user_id: user.userId,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Approved account required",
+            "No Welcome Gift Box in inventory",
+            "No common pets are available",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("Welcome gift box opening failed", error.code);
+          return respond(500, { error: "Could not open the Welcome Gift Box." }, origin);
         }
         return respond(200, data as Record<string, unknown>, origin);
       }
@@ -1216,9 +1234,23 @@ Deno.serve(async (request) => {
           error: "Account approved, but its referral reward could not be completed.",
         }, origin);
       }
+      const { data: welcomeGift, error: welcomeGiftError } = await adminClient.rpc(
+        "admin_award_welcome_gift",
+        {
+          p_user_id: userId,
+          p_admin_id: authorization.adminId,
+        },
+      );
+      if (welcomeGiftError) {
+        console.error("Welcome gift award failed", welcomeGiftError.code);
+        return respond(500, {
+          error: "Account approved, but its Welcome Gift Box could not be awarded.",
+        }, origin);
+      }
       return respond(200, {
         success: "Account approved.",
         approvalBonus,
+        welcomeGift,
       }, origin);
     }
 
