@@ -96,6 +96,8 @@ const worldBossStatus = document.querySelector("#world-boss-status");
 const worldBossAnnouncement = document.querySelector("#world-boss-announcement");
 const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
 const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
+const worldBossParticipants = document.querySelector("#world-boss-participants");
+const worldBossParticipantCount = document.querySelector("#world-boss-participant-count");
 const incubationStatus = document.querySelector("#incubation-status");
 const hatchEggButton = document.querySelector("#hatch-egg-button");
 const craftingRecipes = document.querySelector("#crafting-recipes");
@@ -1411,6 +1413,24 @@ function renderWorldBoss() {
   worldBossAction.hidden = state.defeated || state.joined;
   worldBossAction.disabled = state.joined || state.defeated || activePets.length === 0;
   worldBossAction.textContent = state.joined ? "Pet is fighting" : "Join the fight";
+
+  const participants = state.participants ?? [];
+  worldBossParticipantCount.textContent = String(participants.length);
+  worldBossParticipants.replaceChildren();
+  for (const participant of participants) {
+    const row = document.createElement("li");
+    const raider = document.createElement("span");
+    raider.textContent = `${participant.nickname}'s ${participant.petName} · ${participant.rarity}`;
+    const damage = document.createElement("strong");
+    damage.textContent = `${Number(participant.damage).toLocaleString()} dmg`;
+    row.append(raider, damage);
+    worldBossParticipants.append(row);
+  }
+  if (!participants.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "No challengers yet.";
+    worldBossParticipants.append(empty);
+  }
 
   worldBossLeaderboard.replaceChildren();
   for (const [index, contributor] of (state.leaderboard ?? []).entries()) {

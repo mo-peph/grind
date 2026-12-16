@@ -1274,6 +1274,36 @@ body.has-world-boss-announcement .page {
   font-size: 0.72rem;
 }
 
+.world-boss-list-title {
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+
+.world-boss-participants {
+  display: grid;
+  max-height: 240px;
+  gap: 6px;
+  margin: 8px 0 0;
+  overflow-y: auto;
+  padding-left: 26px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.world-boss-participants li {
+  padding-left: 3px;
+}
+
+.world-boss-participants li span {
+  display: inline-block;
+  min-width: 62%;
+}
+
+.world-boss-participants strong {
+  color: var(--ink);
+}
+
 .world-boss-leaderboard li {
   padding-left: 3px;
 }

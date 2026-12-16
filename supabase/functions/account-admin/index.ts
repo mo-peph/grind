@@ -591,43 +591,58 @@ Deno.serve(async (request) => {
           return respond(500, { error: "Could not update the World Boss." }, origin);
         }
 
-        const { data: participants, error: participantsError } = await adminClient
-          .from("world_boss_participants")
-          .select("profile_id, pet_name, pet_rarity, total_damage")
-          .eq("week_start", weekStart)
-          .order("total_damage", { ascending: false })
-          .order("profile_id")
-          .limit(3);
-        if (participantsError) {
-          console.error("World Boss leaderboard lookup failed", participantsError.code);
-          return respond(500, { error: "Could not load the World Boss leaderboard." }, origin);
+        const participants: Array<{
+          profile_id: string;
+          pet_name: string;
+          pet_rarity: string;
+          total_damage: number;
+        }> = [];
+        const participantPageSize = 500;
+        for (let offset = 0; ; offset += participantPageSize) {
+          const { data: participantPage, error: participantsError } = await adminClient
+            .from("world_boss_participants")
+            .select("profile_id, pet_name, pet_rarity, total_damage")
+            .eq("week_start", weekStart)
+            .order("total_damage", { ascending: false })
+            .order("profile_id")
+            .range(offset, offset + participantPageSize - 1);
+          if (participantsError) {
+            console.error("World Boss participant lookup failed", participantsError.code);
+            return respond(500, { error: "Could not load World Boss participants." }, origin);
+          }
+          participants.push(...(participantPage ?? []));
+          if ((participantPage?.length ?? 0) < participantPageSize) break;
         }
 
-        const participantIds = [
-          ...new Set([user.userId, ...(participants ?? []).map((participant) => participant.profile_id)]),
-        ];
-        const { data: profiles, error: profilesError } = await adminClient
-          .from("profiles")
-          .select("id, nickname")
-          .in("id", participantIds);
-        if (profilesError) {
-          console.error("World Boss nickname lookup failed", profilesError.code);
-          return respond(500, { error: "Could not load World Boss nicknames." }, origin);
+        const nicknameByProfileId = new Map<string, string | null>();
+        const participantIds = [...new Set(participants.map((participant) => participant.profile_id))];
+        const profilePageSize = 100;
+        for (let offset = 0; offset < participantIds.length; offset += profilePageSize) {
+          const { data: profiles, error: profilesError } = await adminClient
+            .from("profiles")
+            .select("id, nickname")
+            .in("id", participantIds.slice(offset, offset + profilePageSize));
+          if (profilesError) {
+            console.error("World Boss nickname lookup failed", profilesError.code);
+            return respond(500, { error: "Could not load World Boss nicknames." }, origin);
+          }
+          for (const profile of profiles ?? []) {
+            nicknameByProfileId.set(profile.id, profile.nickname);
+          }
         }
-        const nicknameByProfileId = new Map(
-          (profiles ?? []).map((profile) => [profile.id, profile.nickname]),
-        );
-        const leaderboard = (participants ?? []).map((participant) => ({
+        const allParticipants = participants.map((participant) => ({
           nickname: nicknameByProfileId.get(participant.profile_id) ?? "Mochipets member",
           petName: participant.pet_name,
           rarity: participant.pet_rarity,
           damage: participant.total_damage,
         }));
+        const leaderboard = allParticipants.slice(0, 3);
         return respond(
           200,
           {
             ...bossState,
             nickname: nicknameByProfileId.get(user.userId) ?? null,
+            participants: allParticipants,
             leaderboard,
           },
           origin,
