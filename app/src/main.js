@@ -169,6 +169,8 @@ let activeExpedition = null;
 let activeIncubation = null;
 let equippedDecor = [];
 let worldBossState = null;
+let worldBossAnnouncementTimer = null;
+let worldBossAnnouncementWeek = null;
 
 const gameItemDefinitions = {
   welcome_gift_box: { category: "boxes", glyph: "🎁" },
@@ -338,6 +340,11 @@ function renderSignedOut() {
   equippedDecor = [];
   worldBossState = null;
   worldBossAnnouncement.hidden = true;
+  if (worldBossAnnouncementTimer !== null) {
+    window.clearTimeout(worldBossAnnouncementTimer);
+    worldBossAnnouncementTimer = null;
+  }
+  worldBossAnnouncementWeek = null;
   document.body.classList.remove("has-world-boss-announcement");
   if (earningsTimer !== null) {
     window.clearInterval(earningsTimer);
@@ -1362,12 +1369,30 @@ function renderWorldBoss() {
   if (!state) {
     worldBossAnnouncement.hidden = true;
     document.body.classList.remove("has-world-boss-announcement");
+    if (worldBossAnnouncementTimer !== null) {
+      window.clearTimeout(worldBossAnnouncementTimer);
+      worldBossAnnouncementTimer = null;
+    }
     worldBossAction.disabled = true;
     return;
   }
 
-  worldBossAnnouncement.hidden = state.defeated;
-  document.body.classList.toggle("has-world-boss-announcement", !state.defeated);
+  if (state.defeated) {
+    worldBossAnnouncement.hidden = true;
+    document.body.classList.remove("has-world-boss-announcement");
+    if (worldBossAnnouncementTimer !== null) {
+      window.clearTimeout(worldBossAnnouncementTimer);
+      worldBossAnnouncementTimer = null;
+    }
+  } else if (worldBossAnnouncementWeek !== state.weekStartsAt) {
+    worldBossAnnouncementWeek = state.weekStartsAt;
+    worldBossAnnouncement.hidden = false;
+    document.body.classList.add("has-world-boss-announcement");
+    worldBossAnnouncementTimer = window.setTimeout(() => {
+      worldBossAnnouncement.hidden = true;
+      worldBossAnnouncementTimer = null;
+    }, 8_000);
+  }
   const resetAt = new Date(state.resetsAt).toLocaleString();
   const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
   if (state.defeated) {
