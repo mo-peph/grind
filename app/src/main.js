@@ -25,6 +25,18 @@ const adminWorldBossAmount = document.querySelector("#admin-world-boss-amount");
 const adminWorldBossSubtract = document.querySelector("#admin-world-boss-subtract");
 const adminWorldBossAdd = document.querySelector("#admin-world-boss-add");
 const adminWorldBossReopen = document.querySelector("#admin-world-boss-reopen");
+const adminWorldBossControlsForm = document.querySelector("#admin-world-boss-controls-form");
+const adminWorldBossAttackEnabled = document.querySelector("#admin-world-boss-attack-enabled");
+const adminWorldBossAttackInterval = document.querySelector("#admin-world-boss-attack-interval");
+const adminWorldBossAttackBasePercent = document.querySelector("#admin-world-boss-attack-base-percent");
+const adminWorldBossAttackMinPercent = document.querySelector("#admin-world-boss-attack-min-percent");
+const adminWorldBossEarthquakeEnabled = document.querySelector("#admin-world-boss-earthquake-enabled");
+const adminWorldBossEarthquakeTrigger = document.querySelector("#admin-world-boss-earthquake-trigger");
+const adminWorldBossEarthquakeBasePercent = document.querySelector("#admin-world-boss-earthquake-base-percent");
+const adminWorldBossEarthquakeMinPercent = document.querySelector("#admin-world-boss-earthquake-min-percent");
+const adminWorldBossSaveControls = document.querySelector("#admin-world-boss-save-controls");
+const adminWorldBossAttackNow = document.querySelector("#admin-world-boss-attack-now");
+const adminWorldBossEarthquakeNow = document.querySelector("#admin-world-boss-earthquake-now");
 const adminWorldBossStatus = document.querySelector("#admin-world-boss-status");
 const authStatus = document.querySelector("#auth-status");
 const accountStatus = document.querySelector("#account-status");
@@ -166,9 +178,15 @@ worldBossAction.addEventListener("click", () => void joinWorldBoss());
 worldBossPetSelect.addEventListener("change", renderWorldBoss);
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
 adminWorldBossForm.addEventListener("submit", (event) => event.preventDefault());
+adminWorldBossControlsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void saveWorldBossControls();
+});
 adminWorldBossSubtract.addEventListener("click", () => void adjustWorldBossHp(-1));
 adminWorldBossAdd.addEventListener("click", () => void adjustWorldBossHp(1));
 adminWorldBossReopen.addEventListener("click", () => void reopenWorldBoss());
+adminWorldBossAttackNow.addEventListener("click", () => void triggerWorldBossControl("attack_now"));
+adminWorldBossEarthquakeNow.addEventListener("click", () => void triggerWorldBossControl("earthquake_now"));
 worldBossLauncher.addEventListener("click", () => {
   if (!worldBossDialog.open) {
     worldBossDialog.showModal();
@@ -1566,15 +1584,112 @@ async function loadAdminWorldBoss(statusMessage = "", statusKind = "") {
     const resetAt = new Date(state.resetsAt).toLocaleString();
     adminWorldBossCurrent.textContent =
       `Current UTC raid: ${Number(state.currentHp).toLocaleString()} / ${Number(state.maxHp).toLocaleString()} HP · Resets ${resetAt} · ${state.defeated ? "Defeated" : "Active"}`;
+    adminWorldBossAttackEnabled.checked = Boolean(state.normalAttackEnabled);
+    adminWorldBossAttackInterval.value = String(state.normalAttackIntervalMinutes);
+    adminWorldBossAttackBasePercent.value = String(state.normalAttackBaseDamagePercent);
+    adminWorldBossAttackMinPercent.value = String(state.normalAttackMinDamagePercent);
+    adminWorldBossEarthquakeEnabled.checked = Boolean(state.earthquakeEnabled);
+    adminWorldBossEarthquakeTrigger.value = String(state.earthquakeTriggerPercent);
+    adminWorldBossEarthquakeBasePercent.value = String(state.earthquakeBaseDamagePercent);
+    adminWorldBossEarthquakeMinPercent.value = String(state.earthquakeMinDamagePercent);
     adminWorldBossReopen.disabled = !state.defeated;
     adminWorldBossSubtract.disabled = state.defeated;
     adminWorldBossAdd.disabled = state.defeated;
+    adminWorldBossAttackNow.disabled = state.defeated;
+    adminWorldBossEarthquakeNow.disabled = state.defeated || state.earthquakeTriggered;
+    adminWorldBossSaveControls.disabled = false;
     if (statusMessage) showStatus(adminWorldBossStatus, statusMessage, statusKind);
     return true;
   } catch (error) {
     adminWorldBossCurrent.textContent = "Could not load current World Boss.";
     showStatus(adminWorldBossStatus, error.message, "error");
     return false;
+  }
+}
+
+async function saveWorldBossControls() {
+  if (!supabase || adminWorldBossRequestInFlight) return;
+
+  const settings = {
+    normalAttackEnabled: adminWorldBossAttackEnabled.checked,
+    normalAttackIntervalMinutes: Number(adminWorldBossAttackInterval.value),
+    normalAttackBaseDamagePercent: Number(adminWorldBossAttackBasePercent.value),
+    normalAttackMinDamagePercent: Number(adminWorldBossAttackMinPercent.value),
+    earthquakeEnabled: adminWorldBossEarthquakeEnabled.checked,
+    earthquakeTriggerPercent: Number(adminWorldBossEarthquakeTrigger.value),
+    earthquakeBaseDamagePercent: Number(adminWorldBossEarthquakeBasePercent.value),
+    earthquakeMinDamagePercent: Number(adminWorldBossEarthquakeMinPercent.value),
+  };
+  const integerSettings = [
+    [settings.normalAttackIntervalMinutes, 1, 1440],
+    [settings.normalAttackBaseDamagePercent, 1, 100],
+    [settings.normalAttackMinDamagePercent, 1, 100],
+    [settings.earthquakeTriggerPercent, 1, 100],
+    [settings.earthquakeBaseDamagePercent, 1, 100],
+    [settings.earthquakeMinDamagePercent, 1, 100],
+  ];
+  if (
+    integerSettings.some(
+      ([value, min, max]) => !Number.isSafeInteger(value) || value < min || value > max,
+    ) ||
+    settings.normalAttackMinDamagePercent > settings.normalAttackBaseDamagePercent ||
+    settings.earthquakeMinDamagePercent > settings.earthquakeBaseDamagePercent
+  ) {
+    showStatus(
+      adminWorldBossStatus,
+      "Use whole-number percentages from 1 to 100, ensure each minimum is no greater than its base, and set the interval from 1 to 1,440 minutes.",
+      "error",
+    );
+    return;
+  }
+
+  adminWorldBossRequestInFlight = true;
+  adminWorldBossSaveControls.disabled = true;
+  showStatus(adminWorldBossStatus, "Saving boss attack and skill settings…");
+  try {
+    await invokeAccountAdmin({
+      action: "world_boss_admin_settings",
+      settings,
+    });
+    await loadAdminWorldBoss(
+      "Attack and skill settings saved for this UTC week's boss.",
+      "success",
+    );
+    if (worldBossDialog.open) await loadWorldBoss();
+  } catch (error) {
+    showStatus(adminWorldBossStatus, error.message, "error");
+    await loadAdminWorldBoss();
+  } finally {
+    adminWorldBossRequestInFlight = false;
+  }
+}
+
+async function triggerWorldBossControl(action) {
+  if (!supabase || adminWorldBossRequestInFlight) return;
+
+  adminWorldBossRequestInFlight = true;
+  adminWorldBossAttackNow.disabled = true;
+  adminWorldBossEarthquakeNow.disabled = true;
+  showStatus(
+    adminWorldBossStatus,
+    action === "world_boss_admin_attack_now"
+      ? "Triggering a boss attack…"
+      : "Using Earthquake…",
+  );
+  try {
+    await invokeAccountAdmin({ action });
+    await loadAdminWorldBoss(
+      action === "world_boss_admin_attack_now"
+        ? "Boss attack triggered."
+        : "Earthquake used. It cannot be used again this raid.",
+      "success",
+    );
+    if (worldBossDialog.open) await loadWorldBoss();
+  } catch (error) {
+    showStatus(adminWorldBossStatus, error.message, "error");
+    await loadAdminWorldBoss();
+  } finally {
+    adminWorldBossRequestInFlight = false;
   }
 }
 

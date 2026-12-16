@@ -986,7 +986,10 @@ Deno.serve(async (request) => {
     if (
       action === "world_boss_admin_state" ||
       action === "world_boss_admin_adjust" ||
-      action === "world_boss_admin_reopen"
+      action === "world_boss_admin_reopen" ||
+      action === "world_boss_admin_settings" ||
+      action === "world_boss_admin_attack_now" ||
+      action === "world_boss_admin_earthquake_now"
     ) {
       let amount = 0;
       if (action === "world_boss_admin_adjust") {
@@ -996,14 +999,71 @@ Deno.serve(async (request) => {
         }
       }
 
-      const { data, error } = await adminClient.rpc("admin_manage_world_boss", {
+      let settings: Record<string, unknown> = {};
+      if (action === "world_boss_admin_settings") {
+        const inputSettings = input.settings;
+        if (
+          !inputSettings
+          || typeof inputSettings !== "object"
+          || Array.isArray(inputSettings)
+        ) {
+          return respond(400, { error: "World Boss settings must be an object." }, origin);
+        }
+        settings = inputSettings as Record<string, unknown>;
+
+        const booleanKeys = ["normalAttackEnabled", "earthquakeEnabled"];
+        const integerKeys = [
+          "normalAttackIntervalMinutes",
+          "normalAttackBaseDamagePercent",
+          "normalAttackMinDamagePercent",
+          "earthquakeTriggerPercent",
+          "earthquakeBaseDamagePercent",
+          "earthquakeMinDamagePercent",
+        ];
+        if (
+          !booleanKeys.every((key) => typeof settings[key] === "boolean")
+          || !integerKeys.every((key) => Number.isSafeInteger(settings[key]))
+        ) {
+          return respond(400, { error: "Provide every World Boss attack and skill setting." }, origin);
+        }
+
+        const attackInterval = settings.normalAttackIntervalMinutes as number;
+        const attackBase = settings.normalAttackBaseDamagePercent as number;
+        const attackMin = settings.normalAttackMinDamagePercent as number;
+        const earthquakeTrigger = settings.earthquakeTriggerPercent as number;
+        const earthquakeBase = settings.earthquakeBaseDamagePercent as number;
+        const earthquakeMin = settings.earthquakeMinDamagePercent as number;
+        if (
+          attackInterval < 1
+          || attackInterval > 1440
+          || attackMin < 1
+          || attackMin > attackBase
+          || attackBase > 100
+          || earthquakeTrigger < 1
+          || earthquakeTrigger > 100
+          || earthquakeMin < 1
+          || earthquakeMin > earthquakeBase
+          || earthquakeBase > 100
+        ) {
+          return respond(400, { error: "World Boss settings are outside their allowed ranges." }, origin);
+        }
+      }
+
+      const { data, error } = await adminClient.rpc("admin_control_world_boss", {
         p_admin_id: authorization.adminId,
         p_action: action === "world_boss_admin_adjust"
           ? "adjust"
           : action === "world_boss_admin_reopen"
             ? "reopen"
-            : "state",
+            : action === "world_boss_admin_settings"
+              ? "settings"
+              : action === "world_boss_admin_attack_now"
+                ? "attack_now"
+                : action === "world_boss_admin_earthquake_now"
+                  ? "earthquake_now"
+                  : "state",
         p_amount: amount,
+        p_settings: settings,
       });
       if (error) {
         const message = petActionError(error, [
@@ -1011,6 +1071,14 @@ Deno.serve(async (request) => {
           "World Boss HP adjustment must be between 1 and 100000",
           "Cannot adjust a defeated World Boss; reopen the raid first",
           "Only a defeated World Boss can be reopened",
+          "Cannot attack with a defeated World Boss",
+          "No living raid pet is available for the boss attack",
+          "Earthquake has already been used this week",
+          "Cannot use Earthquake after the World Boss is defeated",
+          "No living raid pet is available for Earthquake",
+          "World Boss settings must be an object",
+          "All World Boss attack and skill settings are required",
+          "World Boss settings are outside allowed ranges",
         ]);
         if (message) return respond(400, { error: message }, origin);
         console.error("World Boss administration failed", error.code);

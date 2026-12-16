@@ -1827,6 +1827,27 @@ body.has-world-boss-announcement .page {
   font-size: 0.82rem;
 }
 
+.admin-world-boss-controls-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.admin-world-boss-controls-form .pet-active-toggle,
+.admin-world-boss-controls-form > button {
+  grid-column: 1 / -1;
+}
+
+.admin-world-boss-controls-form .member-points-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-world-boss-manual-actions {
+  margin-top: 8px;
+}
+
 .admin-admin-recipients {
   margin-top: 18px;
   padding-top: 14px;
