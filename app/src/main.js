@@ -11,6 +11,9 @@ const proofUploadButton = document.querySelector("#proof-upload-button");
 const proofUploadStatus = document.querySelector("#proof-upload-status");
 const pendingSignoutButton = document.querySelector("#pending-signout-button");
 const accountView = document.querySelector("#account-view");
+const worldBossLauncher = document.querySelector("#world-boss-launcher");
+const worldBossDialog = document.querySelector("#world-boss-dialog");
+const worldBossDialogClose = document.querySelector("#world-boss-dialog-close");
 const accountTabs = Array.from(document.querySelectorAll(".account-tab"));
 const accountTabPanels = Array.from(document.querySelectorAll(".account-tab-panel"));
 const adminTab = document.querySelector("#admin-tab");
@@ -152,6 +155,16 @@ inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem()
 expeditionAction.addEventListener("click", () => void handleExpeditionAction());
 worldBossAction.addEventListener("click", () => void joinWorldBoss());
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
+worldBossLauncher.addEventListener("click", () => {
+  if (!worldBossDialog.open) {
+    worldBossDialog.showModal();
+    void loadWorldBoss();
+  }
+});
+worldBossDialogClose.addEventListener("click", () => worldBossDialog.close());
+worldBossDialog.addEventListener("click", (event) => {
+  if (event.target === worldBossDialog) worldBossDialog.close();
+});
 
 let mode = "login";
 let supabase;
@@ -341,6 +354,8 @@ function renderSignedOut() {
   activeIncubation = null;
   equippedDecor = [];
   worldBossState = null;
+  worldBossLauncher.hidden = true;
+  if (worldBossDialog.open) worldBossDialog.close();
   worldBossAnnouncement.hidden = true;
   if (worldBossAnnouncementTimer !== null) {
     window.clearTimeout(worldBossAnnouncementTimer);
@@ -373,6 +388,7 @@ async function renderSession(session) {
     renderSignedOut();
     return;
   }
+  worldBossLauncher.hidden = true;
   signedInUserId = session.user.id;
 
   authView.hidden = true;
@@ -417,6 +433,7 @@ async function renderSession(session) {
   }
 
   accountView.hidden = false;
+  worldBossLauncher.hidden = false;
   document.querySelector("#withdrawal-tab").hidden = false;
   accountGreeting.textContent = profile.nickname
     ? `Welcome home, ${profile.nickname}!`

@@ -7,8 +7,8 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-CHQOpsYb.js"></script>
-    <link rel="stylesheet" crossorigin href="/grind/assets/index-WdPRDpU9.css">
+    <script type="module" crossorigin src="/grind/assets/index-DEjtm9PO.js"></script>
+    <link rel="stylesheet" crossorigin href="/grind/assets/index-Bjbp26Qf.css">
   </head>
   <body>
     <p id="world-boss-announcement" class="world-boss-announcement" role="status" aria-live="polite" hidden>World Boss Mochi Devil appears! Fellow Mochipets, let's join the raid!</p>
@@ -27,6 +27,10 @@
         </a>
         <span class="header-note"><span class="online-dot"></span> your cozy pet world</span>
       </header>
+
+      <button id="world-boss-launcher" class="world-boss-launcher" type="button" aria-label="Open World Boss raid" aria-haspopup="dialog" aria-controls="world-boss-dialog" hidden>
+        <img src="./pets/world-boss.svg" alt="" />
+      </button>
 
       <main class="auth-layout">
         <section class="welcome-panel" aria-label="Welcome to Mochipets">
@@ -346,25 +350,6 @@
             <div id="activities-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="activities-tab" hidden>
               <section class="pet-section" aria-label="Mochipets activities">
                 <div class="gameplay-grid">
-                  <section class="gameplay-card gameplay-card--wide" aria-labelledby="world-boss-title">
-                    <h3 id="world-boss-title">World Boss</h3>
-                    <p class="pet-section-note">Team up across Mochipets! Send one active pet to battle this week’s shared boss. Top 3 damage dealers win 500, 250, and 100 MochiPoints, with a 10% chance each to find a Mochi Boss Coin.</p>
-                    <div class="world-boss-art">
-                      <img src="./pets/world-boss.svg" alt="The World Boss, a shadowy violet Mochipet devil surrounded by glowing purple aura." />
-                    </div>
-                    <div class="world-boss-health" role="progressbar" aria-label="World Boss health" aria-valuemin="0" aria-valuemax="100">
-                      <span id="world-boss-health-bar"></span>
-                    </div>
-                    <p id="world-boss-status" class="pet-section-note" role="status" aria-live="polite">Loading World Boss…</p>
-                    <label class="gameplay-field">Choose an active pet
-                      <select id="world-boss-pet-select" class="member-points-input"></select>
-                    </label>
-                    <button id="world-boss-action" class="inventory-action inventory-action--use" type="button" disabled>Join the fight</button>
-                    <h4 class="world-boss-list-title">Raid participants (<span id="world-boss-participant-count">0</span>)</h4>
-                    <ol id="world-boss-participants" class="world-boss-participants" aria-label="All World Boss raid participants"></ol>
-                    <h4 class="world-boss-list-title">Top damage</h4>
-                    <ol id="world-boss-leaderboard" class="world-boss-leaderboard" aria-label="Top World Boss damage contributors"></ol>
-                  </section>
                   <section class="gameplay-card" aria-labelledby="expedition-title">
                     <h3 id="expedition-title">Pet Expeditions</h3>
                     <p class="pet-section-note">Send one idle Mochipet exploring for four hours. Every trip brings back an egg shell and crafting materials; Moon Crystals are rare finds.</p>
@@ -500,6 +485,29 @@
           </div>
         </section>
       </main>
+
+      <dialog id="world-boss-dialog" class="world-boss-dialog" aria-labelledby="world-boss-title">
+        <button id="world-boss-dialog-close" class="withdrawal-dialog-close world-boss-dialog-close" type="button" aria-label="Close World Boss raid">×</button>
+        <section class="gameplay-card world-boss-dialog-card" aria-labelledby="world-boss-title">
+          <h3 id="world-boss-title">World Boss</h3>
+          <p class="pet-section-note">Team up across Mochipets! Send one active pet to battle this week’s shared boss. Top 3 damage dealers win 500, 250, and 100 MochiPoints, with a 10% chance each to find a Mochi Boss Coin.</p>
+          <div class="world-boss-art">
+            <img src="./pets/world-boss.svg" alt="The World Boss, a shadowy violet Mochipet devil surrounded by glowing purple aura." />
+          </div>
+          <div class="world-boss-health" role="progressbar" aria-label="World Boss health" aria-valuemin="0" aria-valuemax="100">
+            <span id="world-boss-health-bar"></span>
+          </div>
+          <p id="world-boss-status" class="pet-section-note" role="status" aria-live="polite">Loading World Boss…</p>
+          <label class="gameplay-field">Choose an active pet
+            <select id="world-boss-pet-select" class="member-points-input"></select>
+          </label>
+          <button id="world-boss-action" class="inventory-action inventory-action--use" type="button" disabled>Join the fight</button>
+          <h4 class="world-boss-list-title">Raid participants (<span id="world-boss-participant-count">0</span>)</h4>
+          <ol id="world-boss-participants" class="world-boss-participants" aria-label="All World Boss raid participants"></ol>
+          <h4 class="world-boss-list-title">Top damage</h4>
+          <ol id="world-boss-leaderboard" class="world-boss-leaderboard" aria-label="Top World Boss damage contributors"></ol>
+        </section>
+      </dialog>
 
       <footer class="page-footer">
         <span>Made with <span class="footer-heart">♥</span> for pet lovers</span>
