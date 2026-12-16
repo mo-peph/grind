@@ -1450,7 +1450,6 @@ function renderWorldBoss() {
     }, 8_000);
   }
   const resetAt = new Date(state.resetsAt).toLocaleString();
-  const nextAttackAt = new Date(state.nextAttackAt).toLocaleString();
   const hpText = `Boss HP ${currentHp.toLocaleString()}/${maxHp.toLocaleString()} · Resets ${resetAt}`;
   if (state.defeated) {
     const firstPlacePrize = state.rank === 1 ? " plus an SSS Syringe" : "";
@@ -1461,22 +1460,14 @@ function renderWorldBoss() {
         : `The World Boss was defeated. Join next week to compete for the top 3 rewards. ${hpText}`;
   } else if (state.joined) {
     worldBossStatus.textContent =
-      `${hpText} · Your pet is fighting continuously and has dealt ${Number(state.userDamage).toLocaleString()} damage. Next boss attack: ${nextAttackAt}. ${
-        state.earthquakeTriggered
-          ? "Earthquake has triggered."
-          : "Earthquake triggers once at 50% boss HP."
-      }`;
+      `${hpText} · Your pet is fighting continuously and has dealt ${Number(state.userDamage).toLocaleString()} damage.`;
   } else {
     worldBossStatus.textContent =
       `${hpText} · ${
         availablePets.length
           ? "Send an unused active pet."
             : "No unused active pets remain; activate another pet, revive a fainted pet with a Revive Pill, or join next week."
-      } Pets deal damage continuously; the boss attacks one random living pet at ${nextAttackAt}. ${
-        state.earthquakeTriggered
-          ? "Earthquake has triggered."
-          : "Earthquake triggers once at 50% boss HP."
-      }`;
+      } Pets deal damage continuously.`;
   }
 
   worldBossPetSelect.disabled = state.joined || state.defeated || availablePets.length === 0;
