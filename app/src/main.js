@@ -1430,15 +1430,16 @@ function renderWorldBoss() {
   const resetAt = new Date(state.resetsAt).toLocaleString();
   const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
   if (state.defeated) {
+    const firstPlacePrize = state.rank === 1 ? " plus an SSS Syringe" : "";
     worldBossStatus.textContent = state.rewardPoints > 0
-      ? `Boss defeated! You placed #${state.rank} and won ${Number(state.rewardPoints).toLocaleString()} MochiPoints${state.bossCoinAwarded ? " plus a Mochi Boss Coin" : ""}. ${hpText}`
+      ? `Boss defeated! You placed #${state.rank} and won ${Number(state.rewardPoints).toLocaleString()} MochiPoints${firstPlacePrize}${state.bossCoinAwarded ? " plus a Mochi Boss Coin" : ""}. ${hpText}`
       : state.rank
-        ? `Boss defeated. You placed #${state.rank}; only the top 3 damage contributors are rewarded. ${hpText}`
+        ? `Boss defeated. You placed #${state.rank}; participants outside the top 3 receive 50 MochiPoints. ${hpText}`
         : `The World Boss was defeated. Join next week to compete for the top 3 rewards. ${hpText}`;
   } else if (state.joined) {
     worldBossStatus.textContent = `${hpText} · Your ${state.petName} has dealt ${Number(state.userDamage).toLocaleString()} damage. Your pet will keep fighting until the boss falls or resets.`;
   } else {
-    worldBossStatus.textContent = `${hpText} · Join with one active pet. Top rewards: 500 / 250 / 100 MochiPoints; each has a 10% Boss Coin chance.`;
+    worldBossStatus.textContent = `${hpText} · Join with one active pet. Top 3 rewards: 500 / 250 / 100 MochiPoints; first place also gets an SSS Syringe. Each top 3 finisher has a 10% Boss Coin chance; other participants earn 50 MochiPoints.`;
   }
 
   worldBossPetSelect.disabled = state.joined || state.defeated || activePets.length === 0;
