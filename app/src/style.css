@@ -749,41 +749,6 @@ button:disabled {
   font-weight: 800;
 }
 
-.nickname-edit-form {
-  display: grid;
-  width: 100%;
-  gap: 7px;
-  margin: 8px 0;
-  text-align: left;
-}
-
-.nickname-edit-form label {
-  color: #5a494e;
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-.nickname-edit-row {
-  display: flex;
-  gap: 8px;
-}
-
-.nickname-edit-row input {
-  min-width: 0;
-  flex: 1;
-  padding: 9px 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fffdfb;
-  color: var(--ink);
-  font: inherit;
-}
-
-.nickname-edit-form .pet-section-note,
-.nickname-edit-form .status {
-  margin: 0;
-}
-
 .points-balance {
   display: flex;
   max-width: 260px;
