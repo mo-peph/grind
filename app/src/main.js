@@ -93,6 +93,7 @@ const expeditionStatus = document.querySelector("#expedition-status");
 const worldBossPetSelect = document.querySelector("#world-boss-pet-select");
 const worldBossAction = document.querySelector("#world-boss-action");
 const worldBossStatus = document.querySelector("#world-boss-status");
+const worldBossAnnouncement = document.querySelector("#world-boss-announcement");
 const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
 const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
 const incubationStatus = document.querySelector("#incubation-status");
@@ -1357,10 +1358,12 @@ function renderWorldBoss() {
   worldBossHealthBar.parentElement?.setAttribute("aria-valuenow", String(Math.round(healthPercent)));
 
   if (!state) {
+    worldBossAnnouncement.hidden = true;
     worldBossAction.disabled = true;
     return;
   }
 
+  worldBossAnnouncement.hidden = state.defeated;
   const resetAt = new Date(state.resetsAt).toLocaleString();
   const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
   if (state.defeated) {

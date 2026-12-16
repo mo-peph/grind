@@ -1184,6 +1184,19 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+.world-boss-announcement {
+  margin: 10px 0;
+  padding: 11px 13px;
+  border: 1px solid #d6b8eb;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3e8ff, #fff0f8);
+  box-shadow: 0 4px 12px rgb(88 49 117 / 8%);
+  color: #5b2c7d;
+  font-size: 0.88rem;
+  font-weight: 900;
+  text-align: center;
+}
+
 .world-boss-art {
   display: grid;
   min-height: 184px;
