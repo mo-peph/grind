@@ -1400,7 +1400,7 @@ function renderWorldBoss() {
       const option = document.createElement("option");
       option.value = pet.ownedPetId;
       option.textContent =
-        `${pet.petName} · ${pet.rarity} · ATK/hr ${pet.attack} / DEF ${pet.defense} / HP ${pet.maxHp}`;
+        `${pet.petName} · ${pet.rarity} · ATK/hr ${pet.attack} / DEF ${pet.defense} / HP ${pet.maxHp}/${pet.maxHp}`;
       worldBossPetSelect.append(option);
     }
     if (availablePets.some((pet) => pet.ownedPetId === previouslySelected)) {
@@ -1412,7 +1412,7 @@ function renderWorldBoss() {
   const currentHp = Number(state?.currentHp) || 0;
   const selectedPet = availablePets.find((pet) => pet.ownedPetId === worldBossPetSelect.value);
   worldBossPetStats.textContent = selectedPet
-    ? `${selectedPet.petName} · ${selectedPet.rarity} · ATK/hr ${selectedPet.attack} / DEF ${selectedPet.defense} / HP ${selectedPet.maxHp}`
+    ? `${selectedPet.petName} · ${selectedPet.rarity} · ATK/hr ${selectedPet.attack} / DEF ${selectedPet.defense} / HP ${selectedPet.maxHp}/${selectedPet.maxHp}`
     : state
       ? "Select an available pet to review its combat stats."
       : "Pet combat stats will appear when the World Boss loads.";
@@ -1451,7 +1451,7 @@ function renderWorldBoss() {
   }
   const resetAt = new Date(state.resetsAt).toLocaleString();
   const nextAttackAt = new Date(state.nextAttackAt).toLocaleString();
-  const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
+  const hpText = `Boss HP ${currentHp.toLocaleString()}/${maxHp.toLocaleString()} · Resets ${resetAt}`;
   if (state.defeated) {
     const firstPlacePrize = state.rank === 1 ? " plus an SSS Syringe" : "";
     worldBossStatus.textContent = state.rewardPoints > 0
