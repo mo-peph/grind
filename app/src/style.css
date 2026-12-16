@@ -1180,6 +1180,46 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+.world-boss-art {
+  display: grid;
+  min-height: 184px;
+  place-items: center;
+  overflow: hidden;
+  margin: 8px 0 12px;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 62%, rgb(99 41 155 / 15%), transparent 57%),
+    linear-gradient(135deg, #1a1424, #100e19 58%, #20152c);
+}
+
+.world-boss-art img {
+  display: block;
+  width: min(250px, 85%);
+  height: 184px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 11px rgb(161 77 255 / 54%));
+  animation: world-boss-hover 3s ease-in-out infinite;
+}
+
+@keyframes world-boss-hover {
+  0%,
+  100% {
+    transform: translateY(2px) scale(1);
+    filter: drop-shadow(0 0 9px rgb(161 77 255 / 42%));
+  }
+
+  50% {
+    transform: translateY(-5px) scale(1.025);
+    filter: drop-shadow(0 0 17px rgb(185 101 255 / 75%));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-boss-art img {
+    animation: none;
+  }
+}
+
 .world-boss-health {
   height: 14px;
   margin-top: 12px;

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 230" fill="none">
+  <defs>
+    <radialGradient id="aura" cx="0" cy="0" r="1" gradientTransform="matrix(0 104 -118 0 140 119)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A84CFF" stop-opacity=".58"/>
+      <stop offset=".62" stop-color="#7026D8" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#32105E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fur" x1="83" x2="195" y1="50" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34244A"/>
+      <stop offset=".55" stop-color="#171323"/>
+      <stop offset="1" stop-color="#090810"/>
+    </linearGradient>
+    <linearGradient id="horn" x1="94" x2="117" y1="23" y2="76" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9B8FF"/>
+      <stop offset="1" stop-color="#7133AE"/>
+    </linearGradient>
+    <filter id="glow" x="30" y="12" width="220" height="208" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+  <ellipse cx="140" cy="121" fill="url(#aura)" rx="122" ry="104"/>
+  <ellipse cx="140" cy="191" fill="#10091C" opacity=".34" rx="60" ry="10"/>
+  <g class="boss-aura">
+    <path d="M56 157c-15-22-20-48-8-72 7 12 13 18 23 22M224 157c15-22 20-48 8-72-7 12-13 18-23 22" stroke="#BC75FF" stroke-linecap="round" stroke-width="5" opacity=".75"/>
+    <path d="M62 112c-16-16-18-36-14-51 8 8 18 11 30 12m140 39c16-16 18-36 14-51-8 8-18 11-30 12" stroke="#842BE8" stroke-linecap="round" stroke-width="3"/>
+  </g>
+  <g class="boss-float">
+    <path d="m93 76-12-47c-2-8 7-13 13-7l37 39m56 15 12-47c2-8-7-13-13-7l-37 39" fill="url(#fur)" stroke="#100C19" stroke-linejoin="round" stroke-width="6"/>
+    <path d="m91 57-5-21 25 27m78-6 5-21-25 27" fill="url(#horn)" opacity=".92"/>
+    <path d="M57 128c-13-16-12-35-2-48 9 10 18 15 31 16m138 32c13-16 12-35 2-48-9 10-18 15-31 16" fill="#271638" stroke="#120D1B" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M140 183c-48 0-80-25-80-61 0-34 34-66 80-66s80 32 80 66c0 36-32 61-80 61Z" fill="url(#fur)" stroke="#100C19" stroke-width="6"/>
+    <path d="M86 117c9-10 23-10 33 0-10 10-24 10-33 0Zm75 0c10-10 24-10 33 0-9 10-23 10-33 0Z" fill="#D9A2FF"/>
+    <path d="M91 117c8-6 16-6 23 0m52 0c7-6 15-6 23 0" stroke="#FAE8FF" stroke-linecap="round" stroke-width="2.5"/>
+    <path d="m133 132 7-5 7 5c0 7-3 10-7 10s-7-3-7-10Z" fill="#D877D9"/>
+    <path d="M140 144c-5 7-12 8-18 2m18-2c5 7 12 8 18 2" stroke="#E9D7F7" stroke-linecap="round" stroke-width="3"/>
+    <path d="M77 145c-9 9-9 20-3 27m129-27c9 9 9 20 3 27" stroke="#24152F" stroke-linecap="round" stroke-width="9"/>
+    <path d="M58 84 47 75l15-1m160 10 11-9-15-1" stroke="#E3B7FF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+    <path d="M74 91 61 86m145 5 13-5" stroke="#A64AFF" stroke-linecap="round" stroke-width="3"/>
+  </g>
+  <g class="boss-sparks" fill="#E7C3FF">
+    <path d="m44 115 4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1 4-9Z"/>
+    <path d="m235 133 3 7 8 1-6 5 2 8-7-5-7 5 2-8-6-5 8-1 3-7Z"/>
+    <circle cx="77" cy="52" r="3"/>
+    <circle cx="203" cy="45" r="2.5"/>
+    <circle cx="216" cy="174" r="2"/>
+  </g>
+</svg>
