@@ -478,7 +478,7 @@ function getPetXpRequired(level) {
 
 function getEffectivePetRate(pet) {
   const level = getPetLevel(pet.level);
-  return Number(pet.points_per_hour) * (1 + (level - 1) * 0.05);
+  return Number(pet.points_per_hour) + (level - 1) * 0.02;
 }
 
 function getRarityLabel(rarity) {
@@ -620,7 +620,7 @@ function createOwnedPetCard(ownedPet, mergePartner = null) {
   levelDescription.className = "pet-card-description pet-card-level";
   levelDescription.textContent = level >= 50
     ? "Level 50 · Max level"
-    : `Level ${level} · ${xp}/${xpRequired} XP`;
+    : `Level ${level} · ${xp.toFixed(1)}/${xpRequired} XP`;
 
   const description = document.createElement("p");
   description.className = "pet-card-description";

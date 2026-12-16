@@ -57,7 +57,7 @@ After the existing shop items migration, run `supabase/migrations/20261215160000
 
 Run `supabase/migrations/20261216010000_welcome_gift_box.sql` after the shop migrations, then redeploy `account-admin`. New member accounts receive one Welcome Gift Box when approved. Opening it grants one Common Egg, one A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and two randomly selected Common pets. Existing approved accounts are marked as already awarded.
 
-Run `supabase/migrations/20261216020000_pet_levels.sql` after the welcome-gift migration. Active pets gain 10 XP per active hour and can reach level 50. Level 1 requires 100 XP, with 25 more XP required for each following level. Each level from 2 onward adds 5% to the pet's rarity earnings rate. XP and levels persist through later rewards and reloads.
+Run `supabase/migrations/20261216020000_pet_levels.sql` after the welcome-gift migration. Active pets gain 10 XP per active hour and can reach level 50. Level 1 requires 100 XP, with 25 more XP required for each following level. Each level-up adds 0.02 MochiPoints per hour to that pet's earnings. Then run `supabase/migrations/20261216030000_pet_level_rate.sql` to apply the updated rate and preserve partial XP progress. XP and levels persist through later rewards and reloads.
 
 ## Game items, expeditions, and eggs
 
