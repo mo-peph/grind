@@ -505,7 +505,7 @@
         <button id="world-boss-dialog-close" class="withdrawal-dialog-close world-boss-dialog-close" type="button" aria-label="Close World Boss raid">×</button>
         <section class="gameplay-card world-boss-dialog-card" aria-labelledby="world-boss-title">
           <h3 id="world-boss-title">World Boss</h3>
-          <p class="pet-section-note">Team up across Mochipets! Send one active pet at a time to battle this week’s shared boss. Pets attack every 30 minutes; the boss attacks one random pet every 30 minutes and uses Earthquake at half health. Fainted pets can be replaced or revived with a Revive Pill. The top 3 damage dealers win 500, 250, and 100 MochiPoints, each with a 10% chance to find a Mochi Boss Coin. First place also earns a guaranteed SSS Syringe; every other participant earns 50 MochiPoints.</p>
+          <p class="pet-section-note">Team up across Mochipets! Send one active pet at a time to battle this week’s shared boss. Pets deal damage continuously; the boss attacks one random living pet every 30 minutes and uses Earthquake at half health. Fainted pets can be replaced or revived with a Revive Pill. The top 3 damage dealers win 500, 250, and 100 MochiPoints, each with a 10% chance to find a Mochi Boss Coin. First place also earns a guaranteed SSS Syringe; every other participant earns 50 MochiPoints.</p>
           <div class="world-boss-art">
             <img src="./pets/world-boss.svg" alt="The World Boss, a shadowy violet Mochipet devil surrounded by glowing purple aura." />
           </div>
@@ -516,6 +516,7 @@
           <label class="gameplay-field">Choose an unused active pet
             <select id="world-boss-pet-select" class="member-points-input"></select>
           </label>
+          <p id="world-boss-pet-stats" class="pet-section-note" aria-live="polite"></p>
           <button id="world-boss-action" class="inventory-action inventory-action--use" type="button" disabled>Join the fight</button>
           <h4 class="world-boss-list-title">Your raid pets</h4>
           <ol id="world-boss-owned-pets" class="world-boss-participants world-boss-own-pets" aria-label="Your World Boss pets"></ol>

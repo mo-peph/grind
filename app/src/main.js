@@ -105,6 +105,7 @@ const worldBossAction = document.querySelector("#world-boss-action");
 const worldBossStatus = document.querySelector("#world-boss-status");
 const worldBossAnnouncement = document.querySelector("#world-boss-announcement");
 const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
+const worldBossPetStats = document.querySelector("#world-boss-pet-stats");
 const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
 const worldBossParticipants = document.querySelector("#world-boss-participants");
 const worldBossOwnedPets = document.querySelector("#world-boss-owned-pets");
@@ -162,6 +163,7 @@ inventoryUseButton.addEventListener("click", () => void useSelectedInventoryItem
 inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem());
 expeditionAction.addEventListener("click", () => void handleExpeditionAction());
 worldBossAction.addEventListener("click", () => void joinWorldBoss());
+worldBossPetSelect.addEventListener("change", renderWorldBoss);
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
 adminWorldBossForm.addEventListener("submit", (event) => event.preventDefault());
 adminWorldBossSubtract.addEventListener("click", () => void adjustWorldBossHp(-1));
@@ -1398,7 +1400,7 @@ function renderWorldBoss() {
       const option = document.createElement("option");
       option.value = pet.ownedPetId;
       option.textContent =
-        `${pet.petName} · ${pet.rarity} · ATK ${pet.attack} / DEF ${pet.defense} / HP ${pet.maxHp}`;
+        `${pet.petName} · ${pet.rarity} · ATK/hr ${pet.attack} / DEF ${pet.defense} / HP ${pet.maxHp}`;
       worldBossPetSelect.append(option);
     }
     if (availablePets.some((pet) => pet.ownedPetId === previouslySelected)) {
@@ -1408,6 +1410,12 @@ function renderWorldBoss() {
 
   const maxHp = Number(state?.maxHp) || 0;
   const currentHp = Number(state?.currentHp) || 0;
+  const selectedPet = availablePets.find((pet) => pet.ownedPetId === worldBossPetSelect.value);
+  worldBossPetStats.textContent = selectedPet
+    ? `${selectedPet.petName} · ${selectedPet.rarity} · ATK/hr ${selectedPet.attack} / DEF ${selectedPet.defense} / HP ${selectedPet.maxHp}`
+    : state
+      ? "Select an available pet to review its combat stats."
+      : "Pet combat stats will appear when the World Boss loads.";
   const healthPercent = maxHp > 0 ? Math.min(100, Math.max(0, currentHp / maxHp * 100)) : 0;
   worldBossHealthBar.style.width = `${healthPercent}%`;
   worldBossHealthBar.parentElement?.setAttribute("aria-valuenow", String(Math.round(healthPercent)));
@@ -1453,7 +1461,7 @@ function renderWorldBoss() {
         : `The World Boss was defeated. Join next week to compete for the top 3 rewards. ${hpText}`;
   } else if (state.joined) {
     worldBossStatus.textContent =
-      `${hpText} · Your pet is fighting and has dealt ${Number(state.userDamage).toLocaleString()} damage. Next boss attack: ${nextAttackAt}. ${
+      `${hpText} · Your pet is fighting continuously and has dealt ${Number(state.userDamage).toLocaleString()} damage. Next boss attack: ${nextAttackAt}. ${
         state.earthquakeTriggered
           ? "Earthquake has triggered."
           : "Earthquake triggers once at 50% boss HP."
@@ -1464,7 +1472,7 @@ function renderWorldBoss() {
         availablePets.length
           ? "Send an unused active pet."
             : "No unused active pets remain; activate another pet, revive a fainted pet with a Revive Pill, or join next week."
-      } Pets attack every 30 minutes; the boss attacks one random living pet at ${nextAttackAt}. ${
+      } Pets deal damage continuously; the boss attacks one random living pet at ${nextAttackAt}. ${
         state.earthquakeTriggered
           ? "Earthquake has triggered."
           : "Earthquake triggers once at 50% boss HP."
@@ -1485,7 +1493,7 @@ function renderWorldBoss() {
     const row = document.createElement("li");
     const details = document.createElement("span");
     details.textContent =
-      `${pet.petName} · ${pet.rarity} · HP ${pet.currentHp}/${pet.maxHp} · ATK ${pet.attack} / DEF ${pet.defense} · ${Number(pet.damage).toLocaleString()} dmg${pet.fainted ? " · Fainted" : ""}`;
+      `${pet.petName} · ${pet.rarity} · HP ${pet.currentHp}/${pet.maxHp} · ATK/hr ${pet.attack} / DEF ${pet.defense} · ${Number(pet.damage).toLocaleString()} dmg${pet.fainted ? " · Fainted" : ""}`;
     row.append(details);
     if (pet.fainted) {
       const reviveButton = document.createElement("button");
@@ -1514,7 +1522,7 @@ function renderWorldBoss() {
     const row = document.createElement("li");
     const raider = document.createElement("span");
     raider.textContent =
-      `${participant.nickname}'s ${participant.petName} · ${participant.rarity} · HP ${participant.currentHp}/${participant.maxHp} · ATK ${participant.attack} / DEF ${participant.defense}${participant.fainted ? " · Fainted" : ""}`;
+      `${participant.nickname}'s ${participant.petName} · ${participant.rarity} · HP ${participant.currentHp}/${participant.maxHp} · ATK/hr ${participant.attack} / DEF ${participant.defense}${participant.fainted ? " · Fainted" : ""}`;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(participant.damage).toLocaleString()} dmg`;
     row.append(raider, damage);
