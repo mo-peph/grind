@@ -941,6 +941,42 @@ Deno.serve(async (request) => {
       return respond(403, { error: authorization.error }, origin);
     }
 
+    if (
+      action === "world_boss_admin_state" ||
+      action === "world_boss_admin_adjust" ||
+      action === "world_boss_admin_reopen"
+    ) {
+      let amount = 0;
+      if (action === "world_boss_admin_adjust") {
+        amount = Number(input.amount);
+        if (!Number.isSafeInteger(amount) || amount === 0 || Math.abs(amount) > 100000) {
+          return respond(400, { error: "Enter an HP adjustment from 1 to 100,000." }, origin);
+        }
+      }
+
+      const { data, error } = await adminClient.rpc("admin_manage_world_boss", {
+        p_admin_id: authorization.adminId,
+        p_action: action === "world_boss_admin_adjust"
+          ? "adjust"
+          : action === "world_boss_admin_reopen"
+            ? "reopen"
+            : "state",
+        p_amount: amount,
+      });
+      if (error) {
+        const message = petActionError(error, [
+          "Approved administrator required",
+          "World Boss HP adjustment must be between 1 and 100000",
+          "Cannot adjust a defeated World Boss; reopen the raid first",
+          "Only a defeated World Boss can be reopened",
+        ]);
+        if (message) return respond(400, { error: message }, origin);
+        console.error("World Boss administration failed", error.code);
+        return respond(500, { error: "Could not update the World Boss." }, origin);
+      }
+      return respond(200, data as Record<string, unknown>, origin);
+    }
+
     if (action === "withdrawal_admin_list") {
       const { data: requests, error } = await adminClient
         .from("withdrawal_requests")

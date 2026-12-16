@@ -394,6 +394,7 @@
                   <button class="admin-section-tab" id="admin-shop-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-shop-panel" data-admin-section="shop">Shop &amp; Items</button>
                   <button class="admin-section-tab" id="admin-points-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-points-panel" data-admin-section="points">Points</button>
                   <button class="admin-section-tab" id="admin-withdrawals-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-withdrawals-panel" data-admin-section="withdrawals">Withdrawals <span id="pending-withdrawal-count" class="admin-section-count">0</span></button>
+                  <button class="admin-section-tab" id="admin-world-boss-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-world-boss-panel" data-admin-section="world-boss">World Boss</button>
                 </nav>
                 <section id="admin-approvals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-approvals-tab">
                   <p class="pet-section-note">Review accounts waiting for approval.</p>
@@ -476,6 +477,20 @@
                 <section id="admin-withdrawals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-withdrawals-tab" hidden>
                   <p class="pet-section-note">Review GCash requests. Approving deducts the listed MochiPoints and slips; mark paid only after sending the GCash payment.</p>
                   <div id="admin-withdrawals-list" class="members-list"></div>
+                </section>
+                <section id="admin-world-boss-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-world-boss-tab" hidden>
+                  <section class="admin-pet-inventory" aria-labelledby="admin-world-boss-title">
+                    <h4 id="admin-world-boss-title">Current UTC World Boss</h4>
+                    <p class="pet-section-note">Adjust HP for the current weekly boss only. Lowering its HP to zero defeats it and distributes normal rewards. Reopening a defeated boss starts a fresh round for the same UTC week: all participants must join again and can earn that round’s rewards. This does not change the next UTC reset.</p>
+                    <p id="admin-world-boss-current" class="pet-section-note">Loading current boss…</p>
+                    <form id="admin-world-boss-form" class="member-points-form">
+                      <input id="admin-world-boss-amount" class="member-points-input" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="HP to add or subtract" aria-label="World Boss HP adjustment amount" required />
+                      <button id="admin-world-boss-subtract" class="member-action member-action--points" type="button">Subtract HP</button>
+                      <button id="admin-world-boss-add" class="member-action member-action--points" type="button">Add HP</button>
+                    </form>
+                    <button id="admin-world-boss-reopen" class="member-action member-action--points" type="button" disabled>Reopen defeated raid</button>
+                    <p id="admin-world-boss-status" class="status" role="status" aria-live="polite"></p>
+                  </section>
                 </section>
               </section>
             </div>

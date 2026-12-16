@@ -19,6 +19,13 @@ const accountTabPanels = Array.from(document.querySelectorAll(".account-tab-pane
 const adminTab = document.querySelector("#admin-tab");
 const adminSectionTabs = Array.from(document.querySelectorAll(".admin-section-tab"));
 const adminSectionPanels = Array.from(document.querySelectorAll(".admin-section-panel"));
+const adminWorldBossCurrent = document.querySelector("#admin-world-boss-current");
+const adminWorldBossForm = document.querySelector("#admin-world-boss-form");
+const adminWorldBossAmount = document.querySelector("#admin-world-boss-amount");
+const adminWorldBossSubtract = document.querySelector("#admin-world-boss-subtract");
+const adminWorldBossAdd = document.querySelector("#admin-world-boss-add");
+const adminWorldBossReopen = document.querySelector("#admin-world-boss-reopen");
+const adminWorldBossStatus = document.querySelector("#admin-world-boss-status");
 const authStatus = document.querySelector("#auth-status");
 const accountStatus = document.querySelector("#account-status");
 const adminStatus = document.querySelector("#admin-status");
@@ -155,6 +162,10 @@ inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem()
 expeditionAction.addEventListener("click", () => void handleExpeditionAction());
 worldBossAction.addEventListener("click", () => void joinWorldBoss());
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
+adminWorldBossForm.addEventListener("submit", (event) => event.preventDefault());
+adminWorldBossSubtract.addEventListener("click", () => void adjustWorldBossHp(-1));
+adminWorldBossAdd.addEventListener("click", () => void adjustWorldBossHp(1));
+adminWorldBossReopen.addEventListener("click", () => void reopenWorldBoss());
 worldBossLauncher.addEventListener("click", () => {
   if (!worldBossDialog.open) {
     worldBossDialog.showModal();
@@ -186,6 +197,7 @@ let equippedDecor = [];
 let worldBossState = null;
 let worldBossAnnouncementTimer = null;
 let worldBossAnnouncementWeek = null;
+let adminWorldBossRequestInFlight = false;
 
 const gameItemDefinitions = {
   welcome_gift_box: { category: "boxes", glyph: "🎁" },
@@ -341,6 +353,9 @@ function setAdminSection(sectionName) {
   }
   for (const panel of adminSectionPanels) {
     panel.hidden = panel.id !== selectedTab.getAttribute("aria-controls");
+  }
+  if (sectionName === "world-boss" && !adminPanel.hidden) {
+    void loadAdminWorldBoss();
   }
 }
 
@@ -1463,6 +1478,82 @@ function renderWorldBoss() {
     const empty = document.createElement("li");
     empty.textContent = "No challengers yet.";
     worldBossLeaderboard.append(empty);
+  }
+}
+
+async function loadAdminWorldBoss(statusMessage = "", statusKind = "") {
+  if (!supabase || adminPanel.hidden) return false;
+  try {
+    const state = await invokeAccountAdmin({ action: "world_boss_admin_state" });
+    const resetAt = new Date(state.resetsAt).toLocaleString();
+    adminWorldBossCurrent.textContent =
+      `Current UTC raid: ${Number(state.currentHp).toLocaleString()} / ${Number(state.maxHp).toLocaleString()} HP · Resets ${resetAt} · ${state.defeated ? "Defeated" : "Active"}`;
+    adminWorldBossReopen.disabled = !state.defeated;
+    adminWorldBossSubtract.disabled = state.defeated;
+    adminWorldBossAdd.disabled = state.defeated;
+    if (statusMessage) showStatus(adminWorldBossStatus, statusMessage, statusKind);
+    return true;
+  } catch (error) {
+    adminWorldBossCurrent.textContent = "Could not load current World Boss.";
+    showStatus(adminWorldBossStatus, error.message, "error");
+    return false;
+  }
+}
+
+async function adjustWorldBossHp(direction) {
+  if (!supabase || adminWorldBossRequestInFlight) return;
+  const amount = Number(adminWorldBossAmount.value);
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100000) {
+    showStatus(adminWorldBossStatus, "Enter an HP adjustment from 1 to 100,000.", "error");
+    return;
+  }
+
+  adminWorldBossRequestInFlight = true;
+  adminWorldBossSubtract.disabled = true;
+  adminWorldBossAdd.disabled = true;
+  adminWorldBossReopen.disabled = true;
+  showStatus(adminWorldBossStatus, direction < 0 ? "Subtracting boss HP…" : "Adding boss HP…");
+  try {
+    const state = await invokeAccountAdmin({
+      action: "world_boss_admin_adjust",
+      amount: direction * amount,
+    });
+    adminWorldBossAmount.value = "";
+    await loadAdminWorldBoss(
+      state.defeated
+        ? "Boss defeated. Normal raid rewards will be distributed."
+        : `Boss HP adjusted to ${Number(state.currentHp).toLocaleString()}.`,
+      "success",
+    );
+    if (worldBossDialog.open) await loadWorldBoss();
+  } catch (error) {
+    showStatus(adminWorldBossStatus, error.message, "error");
+    await loadAdminWorldBoss();
+  } finally {
+    adminWorldBossRequestInFlight = false;
+  }
+}
+
+async function reopenWorldBoss() {
+  if (!supabase || adminWorldBossRequestInFlight) return;
+  if (!window.confirm("Reopen the raid as a fresh round? Everyone must join again. Previous rewards are not reversed; this new round can pay rewards again.")) {
+    return;
+  }
+
+  adminWorldBossRequestInFlight = true;
+  adminWorldBossReopen.disabled = true;
+  adminWorldBossSubtract.disabled = true;
+  adminWorldBossAdd.disabled = true;
+  showStatus(adminWorldBossStatus, "Reopening raid…");
+  try {
+    await invokeAccountAdmin({ action: "world_boss_admin_reopen" });
+    await loadAdminWorldBoss("Raid reopened at full HP. The UTC reset time is unchanged.", "success");
+    if (worldBossDialog.open) await loadWorldBoss();
+  } catch (error) {
+    showStatus(adminWorldBossStatus, error.message, "error");
+    await loadAdminWorldBoss();
+  } finally {
+    adminWorldBossRequestInFlight = false;
   }
 }
 
