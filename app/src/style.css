@@ -1374,6 +1374,20 @@ body.has-world-boss-announcement .page {
   min-width: 62%;
 }
 
+.world-boss-own-pets li {
+  display: grid;
+  gap: 6px;
+}
+
+.world-boss-own-pets li span {
+  min-width: 0;
+}
+
+.world-boss-own-pets .inventory-action {
+  justify-self: start;
+  margin: 0;
+}
+
 .world-boss-participants strong {
   color: var(--ink);
 }

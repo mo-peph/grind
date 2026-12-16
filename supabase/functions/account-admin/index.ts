@@ -41,6 +41,7 @@ const shopItemNames: Record<string, string> = {
   syringe_c: "Syringe (C)",
   syringe_d: "Syringe (D)",
   mochi_bun: "Mochi Bun",
+  revive_pill: "Revive Pill",
 };
 const shopItemDescriptions: Record<string, string> = {
   referred_common_gift_box: "Random common pet when open",
@@ -67,6 +68,7 @@ const shopItemDescriptions: Record<string, string> = {
   syringe_c: "Instantly hatch a Common Egg into a random Uncommon pet.",
   syringe_d: "Instantly hatch a Common Egg into a random Common pet.",
   mochi_bun: "Double one active pet's earnings for 20 minutes.",
+  revive_pill: "Revives a fainted World Boss pet to full HP. Use it from the raid screen.",
 };
 
 const adminClient =
@@ -411,6 +413,7 @@ Deno.serve(async (request) => {
       action === "open_welcome_gift" ||
       action === "world_boss_state" ||
       action === "join_world_boss" ||
+      action === "use_world_boss_revive_pill" ||
       action === "delete_inventory_item" ||
       action === "craft_item" ||
       action === "care_pet" ||
@@ -563,13 +566,21 @@ Deno.serve(async (request) => {
         return respond(200, data as Record<string, unknown>, origin);
       }
 
-      if (action === "world_boss_state" || action === "join_world_boss") {
+      if (
+        action === "world_boss_state" ||
+        action === "join_world_boss" ||
+        action === "use_world_boss_revive_pill"
+      ) {
         const ownedPetId = input.ownedPetId;
-        if (action === "join_world_boss" && !isUuid(ownedPetId)) {
-          return respond(400, { error: "Choose an active pet for the World Boss." }, origin);
+        if (action !== "world_boss_state" && !isUuid(ownedPetId)) {
+          return respond(400, { error: "Choose a valid pet for the World Boss." }, origin);
         }
         const { data, error } = await adminClient.rpc(
-          action === "world_boss_state" ? "world_boss_state" : "join_world_boss",
+          action === "world_boss_state"
+            ? "world_boss_state"
+            : action === "join_world_boss"
+              ? "join_world_boss"
+              : "use_world_boss_revive_pill",
           action === "world_boss_state"
             ? { p_user_id: user.userId }
             : { p_user_id: user.userId, p_owned_pet_id: ownedPetId },
@@ -579,7 +590,15 @@ Deno.serve(async (request) => {
             "Approved account required",
             "Choose an active pet for the World Boss",
             "You already joined this week's World Boss",
+            "Your current World Boss pet must faint before another can join",
+            "This pet already joined this week; use a Revive Pill if it fainted",
             "The World Boss has already been defeated",
+            "The World Boss raid has ended",
+            "This pet has not joined the current World Boss raid",
+            "This pet has not fainted",
+            "Your other World Boss pet must faint before reviving this one",
+            "You need a Revive Pill to revive this pet",
+            "Not enough crafting materials",
           ]);
           if (message) return respond(400, { error: message }, origin);
           console.error("World Boss action failed", error.code);
@@ -593,19 +612,25 @@ Deno.serve(async (request) => {
         }
 
         const participants: Array<{
+          id: string;
           profile_id: string;
           pet_name: string;
           pet_rarity: string;
           total_damage: number;
+          current_hp: number;
+          max_hp: number;
+          attack: number;
+          defense: number;
         }> = [];
         const participantPageSize = 500;
         for (let offset = 0; ; offset += participantPageSize) {
           const { data: participantPage, error: participantsError } = await adminClient
-            .from("world_boss_participants")
-            .select("profile_id, pet_name, pet_rarity, total_damage")
+            .from("world_boss_fighters")
+            .select("id, profile_id, pet_name, pet_rarity, total_damage, current_hp, max_hp, attack, defense")
             .eq("week_start", weekStart)
             .order("total_damage", { ascending: false })
             .order("profile_id")
+            .order("id")
             .range(offset, offset + participantPageSize - 1);
           if (participantsError) {
             console.error("World Boss participant lookup failed", participantsError.code);
@@ -636,13 +661,29 @@ Deno.serve(async (request) => {
           petName: participant.pet_name,
           rarity: participant.pet_rarity,
           damage: participant.total_damage,
+          currentHp: participant.current_hp,
+          maxHp: participant.max_hp,
+          attack: participant.attack,
+          defense: participant.defense,
+          fainted: participant.current_hp === 0,
         }));
-        const leaderboard = allParticipants.slice(0, 3);
+        const leaderboard = (
+          Array.isArray(bossState.leaderboard) ? bossState.leaderboard : []
+        ).map((entry) => {
+          const leader = entry as Record<string, unknown>;
+          const profileId = typeof leader.profileId === "string" ? leader.profileId : "";
+          return {
+            nickname: nicknameByProfileId.get(profileId) ?? "Mochipets member",
+            petCount: Number(leader.petCount) || 0,
+            damage: Number(leader.damage) || 0,
+          };
+        });
         return respond(
           200,
           {
             ...bossState,
             nickname: nicknameByProfileId.get(user.userId) ?? null,
+            userPets: bossState.userPets ?? [],
             participants: allParticipants,
             leaderboard,
           },

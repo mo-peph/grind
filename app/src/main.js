@@ -107,6 +107,7 @@ const worldBossAnnouncement = document.querySelector("#world-boss-announcement")
 const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
 const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
 const worldBossParticipants = document.querySelector("#world-boss-participants");
+const worldBossOwnedPets = document.querySelector("#world-boss-owned-pets");
 const worldBossParticipantCount = document.querySelector("#world-boss-participant-count");
 const incubationStatus = document.querySelector("#incubation-status");
 const hatchEggButton = document.querySelector("#hatch-egg-button");
@@ -176,6 +177,12 @@ worldBossDialogClose.addEventListener("click", () => worldBossDialog.close());
 worldBossDialog.addEventListener("click", (event) => {
   if (event.target === worldBossDialog) worldBossDialog.close();
 });
+worldBossDialog.addEventListener("close", () => {
+  if (worldBossPollTimer !== null) {
+    window.clearTimeout(worldBossPollTimer);
+    worldBossPollTimer = null;
+  }
+});
 
 let mode = "login";
 let supabase;
@@ -195,6 +202,7 @@ let activeExpedition = null;
 let activeIncubation = null;
 let equippedDecor = [];
 let worldBossState = null;
+let worldBossPollTimer = null;
 let worldBossAnnouncementTimer = null;
 let worldBossAnnouncementWeek = null;
 let adminWorldBossRequestInFlight = false;
@@ -202,6 +210,7 @@ let adminWorldBossRequestInFlight = false;
 const gameItemDefinitions = {
   welcome_gift_box: { category: "boxes", glyph: "🎁" },
   mochi_boss_coin: { category: "special", glyph: "🪙" },
+  revive_pill: { category: "special", glyph: "💊" },
   egg_shell: { category: "materials", glyph: "🥚" },
   soft_leaf: { category: "materials", glyph: "🍃" },
   cotton_boll: { category: "materials", glyph: "☁️" },
@@ -1372,28 +1381,31 @@ function renderGameFeatures() {
 }
 
 function renderWorldBoss() {
-  const activePets = ownedPetCache.filter((pet) => pet.is_active);
   const previouslySelected = worldBossPetSelect.value;
   worldBossPetSelect.replaceChildren();
 
-  if (!activePets.length) {
+  const state = worldBossState;
+  const availablePets = Array.isArray(state?.availablePets) ? state.availablePets : [];
+  if (!availablePets.length) {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = "Activate a pet first";
+    option.textContent = state?.joined
+      ? "Your pet is fighting"
+      : "No unused active pets available";
     worldBossPetSelect.append(option);
   } else {
-    for (const pet of activePets) {
+    for (const pet of availablePets) {
       const option = document.createElement("option");
-      option.value = pet.id;
-      option.textContent = `${pet.pet_catalog?.name ?? "Mochipet"} · ${pet.rarity}`;
+      option.value = pet.ownedPetId;
+      option.textContent =
+        `${pet.petName} · ${pet.rarity} · ATK ${pet.attack} / DEF ${pet.defense} / HP ${pet.maxHp}`;
       worldBossPetSelect.append(option);
     }
-    if (activePets.some((pet) => pet.id === previouslySelected)) {
+    if (availablePets.some((pet) => pet.ownedPetId === previouslySelected)) {
       worldBossPetSelect.value = previouslySelected;
     }
   }
 
-  const state = worldBossState;
   const maxHp = Number(state?.maxHp) || 0;
   const currentHp = Number(state?.currentHp) || 0;
   const healthPercent = maxHp > 0 ? Math.min(100, Math.max(0, currentHp / maxHp * 100)) : 0;
@@ -1408,6 +1420,8 @@ function renderWorldBoss() {
       worldBossAnnouncementTimer = null;
     }
     worldBossAction.disabled = true;
+    worldBossOwnedPets.replaceChildren();
+    scheduleWorldBossRefresh();
     return;
   }
 
@@ -1428,6 +1442,7 @@ function renderWorldBoss() {
     }, 8_000);
   }
   const resetAt = new Date(state.resetsAt).toLocaleString();
+  const nextAttackAt = new Date(state.nextAttackAt).toLocaleString();
   const hpText = `${currentHp.toLocaleString()} / ${maxHp.toLocaleString()} HP · Resets ${resetAt}`;
   if (state.defeated) {
     const firstPlacePrize = state.rank === 1 ? " plus an SSS Syringe" : "";
@@ -1437,15 +1452,60 @@ function renderWorldBoss() {
         ? `Boss defeated. You placed #${state.rank}; participants outside the top 3 receive 50 MochiPoints. ${hpText}`
         : `The World Boss was defeated. Join next week to compete for the top 3 rewards. ${hpText}`;
   } else if (state.joined) {
-    worldBossStatus.textContent = `${hpText} · Your ${state.petName} has dealt ${Number(state.userDamage).toLocaleString()} damage. Your pet will keep fighting until the boss falls or resets.`;
+    worldBossStatus.textContent =
+      `${hpText} · Your pet is fighting and has dealt ${Number(state.userDamage).toLocaleString()} damage. Next boss attack: ${nextAttackAt}. ${
+        state.earthquakeTriggered
+          ? "Earthquake has triggered."
+          : "Earthquake triggers once at 50% boss HP."
+      }`;
   } else {
-    worldBossStatus.textContent = `${hpText} · Join with one active pet. Top 3 rewards: 500 / 250 / 100 MochiPoints; first place also gets an SSS Syringe. Each top 3 finisher has a 10% Boss Coin chance; other participants earn 50 MochiPoints.`;
+    worldBossStatus.textContent =
+      `${hpText} · ${
+        availablePets.length
+          ? "Send an unused active pet."
+            : "No unused active pets remain; activate another pet, revive a fainted pet with a Revive Pill, or join next week."
+      } Pets attack every 30 minutes; the boss attacks one random living pet at ${nextAttackAt}. ${
+        state.earthquakeTriggered
+          ? "Earthquake has triggered."
+          : "Earthquake triggers once at 50% boss HP."
+      }`;
   }
 
-  worldBossPetSelect.disabled = state.joined || state.defeated || activePets.length === 0;
+  worldBossPetSelect.disabled = state.joined || state.defeated || availablePets.length === 0;
   worldBossAction.hidden = state.defeated || state.joined;
-  worldBossAction.disabled = state.joined || state.defeated || activePets.length === 0;
-  worldBossAction.textContent = state.joined ? "Pet is fighting" : "Join the fight";
+  worldBossAction.disabled = state.joined || state.defeated || availablePets.length === 0;
+  worldBossAction.textContent = availablePets.length ? "Join the fight" : "No eligible pet";
+
+  worldBossOwnedPets.replaceChildren();
+  const userPets = Array.isArray(state.userPets) ? state.userPets : [];
+  const revivePills = Number(
+    inventoryItems.find((item) => item.item_type === "revive_pill")?.quantity ?? 0,
+  );
+  for (const pet of userPets) {
+    const row = document.createElement("li");
+    const details = document.createElement("span");
+    details.textContent =
+      `${pet.petName} · ${pet.rarity} · HP ${pet.currentHp}/${pet.maxHp} · ATK ${pet.attack} / DEF ${pet.defense} · ${Number(pet.damage).toLocaleString()} dmg${pet.fainted ? " · Fainted" : ""}`;
+    row.append(details);
+    if (pet.fainted) {
+      const reviveButton = document.createElement("button");
+      reviveButton.type = "button";
+      reviveButton.className = "inventory-action inventory-action--use";
+      reviveButton.textContent = "Revive with pill";
+      reviveButton.disabled =
+        state.defeated || state.joined || revivePills < 1 || !pet.ownedPetId;
+      reviveButton.addEventListener("click", () => {
+        void reviveWorldBossPet(pet.ownedPetId, reviveButton);
+      });
+      row.append(reviveButton);
+    }
+    worldBossOwnedPets.append(row);
+  }
+  if (!userPets.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "You have not sent a pet to this raid yet.";
+    worldBossOwnedPets.append(empty);
+  }
 
   const participants = state.participants ?? [];
   worldBossParticipantCount.textContent = String(participants.length);
@@ -1453,7 +1513,8 @@ function renderWorldBoss() {
   for (const participant of participants) {
     const row = document.createElement("li");
     const raider = document.createElement("span");
-    raider.textContent = `${participant.nickname}'s ${participant.petName} · ${participant.rarity}`;
+    raider.textContent =
+      `${participant.nickname}'s ${participant.petName} · ${participant.rarity} · HP ${participant.currentHp}/${participant.maxHp} · ATK ${participant.attack} / DEF ${participant.defense}${participant.fainted ? " · Fainted" : ""}`;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(participant.damage).toLocaleString()} dmg`;
     row.append(raider, damage);
@@ -1469,7 +1530,8 @@ function renderWorldBoss() {
   for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
     const row = document.createElement("li");
     const pet = document.createElement("span");
-    pet.textContent = `${contributor.nickname}'s ${contributor.petName} · ${contributor.rarity}`;
+    pet.textContent =
+      `${contributor.nickname} · ${contributor.petCount} raid pet(s)`;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(contributor.damage).toLocaleString()} dmg`;
     row.append(pet, damage);
@@ -1480,6 +1542,22 @@ function renderWorldBoss() {
     empty.textContent = "No challengers yet.";
     worldBossLeaderboard.append(empty);
   }
+  scheduleWorldBossRefresh();
+}
+
+function scheduleWorldBossRefresh() {
+  if (worldBossPollTimer !== null) {
+    window.clearTimeout(worldBossPollTimer);
+    worldBossPollTimer = null;
+  }
+  if (!worldBossDialog.open || !worldBossState || worldBossState.defeated) return;
+
+  const attackAt = Date.parse(worldBossState.nextAttackAt);
+  if (!Number.isFinite(attackAt)) return;
+  worldBossPollTimer = window.setTimeout(() => {
+    worldBossPollTimer = null;
+    void loadWorldBoss();
+  }, Math.max(1_000, attackAt - Date.now() + 1_000));
 }
 
 async function loadAdminWorldBoss(statusMessage = "", statusKind = "") {
@@ -1586,6 +1664,23 @@ async function joinWorldBoss() {
       action: "join_world_boss",
       ownedPetId: worldBossPetSelect.value,
     });
+    renderWorldBoss();
+  } catch (error) {
+    worldBossStatus.textContent = error.message;
+    await loadWorldBoss();
+  }
+}
+
+async function reviveWorldBossPet(ownedPetId, button) {
+  if (button.disabled || !ownedPetId) return;
+  button.disabled = true;
+  worldBossStatus.textContent = "Using a Revive Pill…";
+  try {
+    worldBossState = await invokeAccountAdmin({
+      action: "use_world_boss_revive_pill",
+      ownedPetId,
+    });
+    await loadInventory();
     renderWorldBoss();
   } catch (error) {
     worldBossStatus.textContent = error.message;
