@@ -42,6 +42,10 @@ const nicknameInput = document.querySelector("#nickname");
 const emailInput = document.querySelector("#email");
 const accountEmail = document.querySelector("#account-email");
 const accountGreeting = document.querySelector("#account-greeting");
+const nicknameEditForm = document.querySelector("#nickname-edit-form");
+const homeNicknameInput = document.querySelector("#home-nickname");
+const saveNicknameButton = document.querySelector("#save-nickname-button");
+const nicknameEditStatus = document.querySelector("#nickname-edit-status");
 const accountPoints = document.querySelector("#account-points");
 const accountReferralCoins = document.querySelector("#account-referral-coins");
 const signoutButton = document.querySelector("#signout-button");
@@ -409,6 +413,7 @@ async function renderSession(session) {
   accountGreeting.textContent = profile.nickname
     ? `Welcome home, ${profile.nickname}!`
     : "You’re home!";
+  homeNicknameInput.value = profile.nickname ?? "";
   document.querySelector("#page-title").textContent = "Welcome back!";
   pageSubtitle.textContent = "Sign in to visit your Mochipets home.";
   currentPointsBalance = Number(profile.points_balance);
@@ -2950,6 +2955,36 @@ authForm.addEventListener("submit", async (event) => {
     showStatus(authStatus, error.message || "Authentication failed. Please try again.", "error");
   } finally {
     submitButton.disabled = false;
+  }
+});
+
+nicknameEditForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabase || !signedInUserId) return;
+
+  const nickname = homeNicknameInput.value.trim();
+  if (nickname.length < 2 || nickname.length > 24) {
+    showStatus(nicknameEditStatus, "Nickname must be 2 to 24 characters.", "error");
+    return;
+  }
+
+  saveNicknameButton.disabled = true;
+  showStatus(nicknameEditStatus, "Saving nickname…");
+  try {
+    const { error } = await supabase
+      .from("profiles")
+      .update({ nickname })
+      .eq("id", signedInUserId);
+    if (error) throw error;
+
+    accountGreeting.textContent = `Welcome home, ${nickname}!`;
+    homeNicknameInput.value = nickname;
+    showStatus(nicknameEditStatus, "Nickname updated.", "success");
+    await loadWorldBoss();
+  } catch (error) {
+    showStatus(nicknameEditStatus, error.message || "Could not update your nickname.", "error");
+  } finally {
+    saveNicknameButton.disabled = false;
   }
 });
 
