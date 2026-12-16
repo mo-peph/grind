@@ -185,8 +185,8 @@ adminWorldBossControlsForm.addEventListener("submit", (event) => {
 adminWorldBossSubtract.addEventListener("click", () => void adjustWorldBossHp(-1));
 adminWorldBossAdd.addEventListener("click", () => void adjustWorldBossHp(1));
 adminWorldBossReopen.addEventListener("click", () => void reopenWorldBoss());
-adminWorldBossAttackNow.addEventListener("click", () => void triggerWorldBossControl("attack_now"));
-adminWorldBossEarthquakeNow.addEventListener("click", () => void triggerWorldBossControl("earthquake_now"));
+adminWorldBossAttackNow.addEventListener("click", () => void triggerWorldBossControl("world_boss_admin_attack_now"));
+adminWorldBossEarthquakeNow.addEventListener("click", () => void triggerWorldBossControl("world_boss_admin_earthquake_now"));
 worldBossLauncher.addEventListener("click", () => {
   if (!worldBossDialog.open) {
     worldBossDialog.showModal();
